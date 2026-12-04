@@ -7,7 +7,14 @@ authors:
   - family-names: Brugmans
     given-names: Freddy
 version: 1.1.0
-# DOI of release 1.1.0: to be added after archiving at Zenodo. 10.5281/zenodo.24323843 is the research report, not this software.
+doi: 10.5281/zenodo.24815811
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24815811
+    description: "Release 1.1.0"
+  - type: doi
+    value: 10.5281/zenodo.24815810
+    description: "All versions (resolves to the latest release)"
 date-released: 2026-12-04
 license: MIT
 keywords:

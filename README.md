@@ -1,5 +1,7 @@
 # Wind Ripples Simulation
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24815810.svg)](https://doi.org/10.5281/zenodo.24815810)
+
 A two-dimensional numerical model of aeolian sand ripples: grains saltate in a wind profile that they slow down
 themselves, impact, eject other grains, push bed grains forward (creep) and slide over the bed driven by the wind,
 while the bed shear stress and the direction of the wind over the ripples follow from linear flow theory for a rough,
@@ -184,8 +186,9 @@ Each run writes a compressed NumPy file. The main arrays (one row per record):
 ## Licence and citation
 
 The code is released under the MIT licence (`LICENSE`). The figures and the photograph are released under CC BY 4.0.
-How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on (DOI to follow);
-release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
+How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on:
+release 1.1.0 https://doi.org/10.5281/zenodo.24815811, all versions https://doi.org/10.5281/zenodo.24815810.
+Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
 The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in
