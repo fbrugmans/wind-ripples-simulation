@@ -16,11 +16,17 @@ sys.argv = [sys.argv[0], CVAR]
 import numpy as np
 import run_factor as RF          # sets all C8 settings (and the later variants, CVAR)
 WK, L = RF.WK, RF.L
-TANG = np.tan(np.deg2rad(20.0 if VARIANT == "hoek" else 12.0))
+if os.environ.get("KRUIP_WIND"): ctypes.c_int.in_dll(L, "kruip_wind").value = int(os.environ["KRUIP_WIND"])   # 30 Nov.: wind factor on the creep distance on/off (default 1 via run_factor)
+TANG = np.tan(np.deg2rad(float(os.environ.get("WINDKNIP_HOEK") or (20.0 if VARIANT == "hoek" else 12.0))))   # 2 Dec.: WINDKNIP_HOEK (degrees) = angle of the cut-off for sliding
+if os.environ.get("WINDKNIP"): ctypes.c_int.in_dll(L, "wr_knip").value = int(os.environ["WINDKNIP"])   # 30 Nov.: 0 = sliding without the cut-off
 # 22 Oct.: SEPARATION ENVELOPE (imposed wind shadow) AND WIND-DRIVEN SLIDING in the growth runs (default off, then bit-identical)
 OMH_GR = float(os.environ["OMH_GR"]) if os.environ.get("OMH_GR") else None
 OMH_MOD = int(os.environ.get("OMH_MOD", "1")); OMH_GLAD = int(os.environ.get("OMH_GLAD", str(int(round(10.0 / RF.DX))))); OMH_SOM = [0.0, 0.0, 0]   # 26 Oct.: OMH_GLAD 10 mm
 WR = int(os.environ.get("WINDROL", "0")); ctypes.c_int.in_dll(L, "windrol").value = WR
+if os.environ.get("WR_UB"): ctypes.c_double.in_dll(L, "wr_ub").value = float(os.environ["WR_UB"])   # 2 Dec.: bed shear velocity of sliding (m/s)
+if os.environ.get("GLIJ_KRUIP"): ctypes.c_int.in_dll(L, "glij_kruip").value = int(os.environ["GLIJ_KRUIP"])   # 2 Dec.: sliding grains move by the creep rule
+if os.environ.get("KRUIP_GLIJ"): ctypes.c_int.in_dll(L, "kruip_glij").value = int(os.environ["KRUIP_GLIJ"])   # 2 Dec.: pushed grains move by the sliding rule
+if os.environ.get("KG_N"): ctypes.c_int.in_dll(L, "kg_n").value = int(os.environ["KG_N"])   # 2 Dec.: columns of the initial push before the stopping test
 if os.environ.get("WR_ZETA"): ctypes.c_double.in_dll(L, "wr_zeta").value = float(os.environ["WR_ZETA"])
 if os.environ.get("WR_CV"): ctypes.c_double.in_dll(L, "wr_cv").value = float(os.environ["WR_CV"])
 if os.environ.get("WR_MENG"): ctypes.c_double.in_dll(L, "wr_meng").value = float(os.environ["WR_MENG"])   # 1 Nov.: WR_MENG
@@ -32,6 +38,7 @@ zaad, T, DX, GL = ZAAD, 5400.0, RF.DX, RF.GL
 LX_MM = float(os.environ.get("LX_MM", "2140"))   # 23 Oct.: domain length (dashboard)
 w = WK.WindKorrel(Lx_mm=LX_MM, seed=zaad, ruis=1, f0=RF.F0, dx=DX * 1e-3, Wl=GL, **RF.CELKW)   # 26 Oct.: depth, HM, noise, toppling, dz from mm
 if os.environ.get("LAWINE_WL"): w.p.Wl = int(os.environ["LAWINE_WL"])   # 25 Oct.: window of the angle-of-repose rule in columns (default GL = 5, 2 mm); only avalanching, not smoothing (sensitivity test)
+if os.environ.get("SALTATIE", "1") == "0": w.p.aero_rate = 0.0   # 2 Dec.: no aerodynamic entrainment into saltation (thought experiment without saltation)
 if os.environ.get("TOREN"): w.p.toren = int(os.environ["TOREN"])          # 25 Oct.: toppling rule in layers (default 3; sensitivity test)
 GRAV = os.environ.get("GRAVEER")   # cut-in ripples (Andreotti et al. 2006): wavelength in mm
 if GRAV:
@@ -93,6 +100,7 @@ kra = np.zeros(w.N, np.int64); afz = np.zeros(w.N, np.int64)
 L.zet_tellers2(kra.ctypes.data_as(ctypes.c_void_p), afz.ctypes.data_as(ctypes.c_void_p))
 KA_, AF_, SK_, KS_ = [], [], [], []
 WR_ = []; _wr = np.zeros(2); _wrs = np.zeros(2)
+KG_ = []; _kg = np.zeros(3)   # 2 Dec.: KRUIP_GLIJ counters
 KAMSTAT = int(os.environ.get("KAMSTAT", "0")); KV = np.zeros(w.N, np.uint8); KH = np.zeros(7 * 400); KH_ = []; IS = np.zeros(7 * w.N); IS_ = []; KV_ = []   # 24 Oct.: diagnostics at the crest
 if KAMSTAT:
     ctypes.c_int.in_dll(L, "sprong_aan").value = 1                 # needed for the jump length (bookkeeping only, no random numbers)
@@ -243,7 +251,7 @@ while w.t < T - 1e-9:
             L.diffusie(w.N, w.HM, w.col, w.h, ctypes.byref(w.p), BDIFF * w.flux() / (2650 * 0.6), 1.0)
     H_.append(w.h.copy()); I_.append(ins.copy()); K_.append(kr.copy()); t_.append(w.t); U_.append(np.mean(us)); G_.append(w.col[np.arange(w.N) * w.HM + w.h - 1].copy())
     KS_.append(float(np.mean(stug[np.arange(w.N) * w.HM + w.h - 1])) if STUG > 0 else float(np.mean((korst > 0) & (korst == w.h))));
-    KA_.append(kra.copy()); AF_.append(afz.copy()); SK_.append(L.kruip_uit()); SKM_.append(L.kruip_m_uit()); kra[:] = 0; afz[:] = 0; WR_.append(_wrs.copy()); _wrs[:] = 0
+    KA_.append(kra.copy()); AF_.append(afz.copy()); SK_.append(L.kruip_uit()); SKM_.append(L.kruip_m_uit()); kra[:] = 0; afz[:] = 0; WR_.append(_wrs.copy()); _wrs[:] = 0; L.kg_uit(_kg.ctypes.data_as(ctypes.c_void_p)); KG_.append(_kg.copy())
     if WRSTAT: WS_.append(WS.reshape(6, w.N).copy()); WS[:] = 0
     if GLIJTEL: GL_.append(_GLK.reshape(3, w.N).astype(np.float32)); _GLK[:] = 0   # 30 Oct.
     if FLUXTEL: FT_.append(_FTK.reshape(22, w.N).astype(np.float32)); _FTK[:] = 0; L.ft_uit(_FTS.ctypes.data_as(ctypes.c_void_p)); FTS_.append(_FTS.copy())   # 30 Oct.
@@ -267,9 +275,9 @@ while w.t < T - 1e-9:
     if int(w.t) % 300 == 0:
         h = w.hoogte(glad=GL)
         print(f"t {w.t:5.0f}  L_piek {RF.piek(h, DX, Lmax=800):4.0f}  rms {h.std():.2f} mm  ({time.time()-t0:.0f} s)", flush=True)
-        np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_))
+        np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_), kg=np.array(KG_))
 hmx_ = int(w.h.max()); BED = w.col.reshape(w.N, w.HM)[:, :hmx_].copy()   # 24 Oct.: complete bed structure at the end (grain class per cell)
-np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_), bed=BED, bed_h=w.h.copy())
+np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_), kg=np.array(KG_), bed=BED, bed_h=w.h.copy())
 if SPRONGHIST: _d = dict(np.load(NAAM)); _d["sh"] = np.array(SH_).reshape(len(SH_), 3, 2000); _d["stijg"] = np.array(ST_); np.savez_compressed(NAAM, **_d)
 _d = dict(np.load(NAAM)); _d["tel"] = np.array(TEL_); _d["zij"] = np.array(ZIJ_); _d["begr"] = np.array(BEGR_); _d["lawtel"] = np.array(LAW_); _d["lawdiag"] = np.array(LD2_); _d["lawketen"] = np.array(LK_); _d["lk_kol"] = np.array(LKK_); _d["kb"] = np.array(KB_); _d["roltel"] = np.array(RT_); (_d.update(gp=np.array(GP_)) if GPKOL else None); (_d.update(rec_n=ctypes.c_int.in_dll(L, "rec_n").value, rec_hw=ctypes.c_int.in_dll(L, "rec_hw").value, rec_meta=_RM.reshape(12, 6), rec_st=_RS.reshape(12, 4000, 5), rec_h0=_RH0.reshape(12, 151), rec_h1=_RH1.reshape(12, 151), rec_d=_RD.reshape(12, 4000, 2)) if KETENREC else None); np.savez_compressed(NAAM, **_d)   # 26 Oct. (cell size diagnostics)
 if BEVR: _d = dict(np.load(NAAM)); _d["hej"] = np.array(HEJ_); np.savez_compressed(NAAM, **_d)

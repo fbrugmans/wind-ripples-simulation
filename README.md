@@ -7,9 +7,15 @@ themselves, impact, eject other grains, push bed grains forward (creep) and slid
 while the bed shear stress and the direction of the wind over the ripples follow from linear flow theory for a rough,
 undulating bed. Ripples form from a flat bed with noise; their shape is not imposed.
 
-This repository contains the model code and everything needed to reproduce the results of the article
+This repository contains the model code and everything needed to reproduce the results of the research report
 
 > Brugmans, F. (in preparation). How do wind ripples become asymmetric? A model study of initiation, size and shape.
+
+Release 1.1 adds the model code and the run settings of the article
+
+> Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry?
+
+which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-release-11)).
 
 The model results are compared with the ripples measured on the Hulshorster Zand, the Netherlands, by
 Brugmans (1983), *Earth Surface Processes and Landforms* 8, 527–534, https://doi.org/10.1002/esp.3290080604.
@@ -29,6 +35,8 @@ python3 tests/test_reproduce.py          # about half a minute: checks that the 
 python3 run_model.py 271                 # the article model, seed 271, 4 hours of model time (about 2 hours of computing)
 python3 run_model.py 271 SR0 TEIND=600   # the same, 10 minutes of model time
 python3 run_model.py 271 SG0             # the article model without wind-driven sliding
+python3 tests/test_reproduce_minimal.py  # release 1.1: the same check for the minimal model of the near-bed article
+python3 run_model.py 271 OAL             # the minimal model of the near-bed article, seed 271, 4 hours of model time
 ```
 
 Output goes to `runs/`: `c23_z<seed>_<series>.npz` and a manifest `….manifest.json` with the settings, the hashes of the
@@ -60,6 +68,37 @@ analyses goes to `analysis/output/`, figures to `analysis/figures/`. Which scrip
 
 The complete settings of each series are in `series.py`.
 
+## The near-bed article (release 1.1)
+
+The near-bed article starts from the calibrated model (`TK2`: the article model above with a wall height of 2 layers
+and half the pushes per impact) and removes the rules that the shape does not need. What remains is the minimal model
+`OAL`: one grain class (176 µm), no streamline following, no extra air-stress cap, no mirrored upwind impacts, pushes
+always downwind and no step blocking. Wind-driven sliding is the only process beyond saltation, impacts, creep and
+avalanching. Run all its series with
+
+```bash
+bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(series.NEAR_BED))")
+```
+
+| Series | Description | Used for |
+| --- | --- | --- |
+| TK2 | the calibrated model | model reduction (reference) |
+| OAL | the minimal model | Table 1, Figures 1–3, 6, 7; reference of the other series |
+| OKT, OKA, ONR, OST, OEK, OUA | the calibrated model with one rule removed: pushes always downwind, rebound not mirrored, no air-stress cap, no streamline following, one grain class, no step blocking (OUA: seed 271 only) | model reduction |
+| OGL | the calibrated model without wind-driven sliding | model reduction (comparator) |
+| OLW0 | the minimal model with the ceiling D/(D − h) only (no wind acceleration from flow theory) | §4.2, ceiling |
+| OLPJ | the minimal model without the ceiling | Table 2 and Figure 4 (reference) |
+| OPS, OPG, OPK | OLPJ with the wind acceleration suppressed on airborne trajectories, on sliding or on the creep distance | Table 2, Figure 4 |
+| OLP0 | OLPJ without wind acceleration anywhere | Table 2, Figure 4 |
+| OWK0 | the minimal model without the 12° cut-off for sliding | §4.2, cut-off |
+| VKG, VGK, VOM | displacement rules exchanged: pushed grains move by the sliding rule, sliding grains move by the creep rule, both | Table 3, Figure 5 |
+| VKGH, VGKH, VOMH | the same with the flat-bed transport of the altered process matched | Table 3 |
+| ZS1–ZS5 | without saltation: bed shear velocity of sliding 0.208 or 0.35 m/s, roughness length 0.1 or 0.007 mm; ZS5 with the creep rule for sliding grains | §4.3, Figure 5 |
+
+The first 60 s of every series are bit-identical to the article runs. The wind-modulation series (`OLPJ`, `OPS`, `OPG`,
+`OPK`, `OLP0`) ran for four hours; the article uses 90–120 min. Two runs of `OLP0` were stopped for lack of computational
+progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The analysis scripts of the near-bed article are not part of this release.
+
 ## Repository structure
 
 | Path | Contents |
@@ -69,7 +108,7 @@ The complete settings of each series are in `series.py`.
 | `model/ripple_measure.py` | crests, troughs and ripple geometry of a profile |
 | `model/tabel_vandriest_*.npz` | tables A(k), B(k) for the wind with a viscous sublayer (only for the comparison series) |
 | `run_model.py`, `series.py` | start a run; the settings of all series |
-| `tests/` | the reproduction test and its reference |
+| `tests/` | the reproduction tests (article model; minimal model of the near-bed article) and their references |
 | `analysis/` | the analyses of the article; `measure.py` holds the measuring rule |
 | `analysis/figures/` | the figure scripts and the photograph of Figure 2 |
 | `scripts/` | run all series; run all analyses |
@@ -100,6 +139,28 @@ article runs; extra `NAME=value` arguments of `run_model.py` override the series
 | `OMH_GR` | – | imposed wind shadow: line at this angle (degrees) behind each crest (*omhullende* = envelope) |
 | `COHESIE` | 0 | cohesion number (*cohesie*) |
 
+Settings used by the near-bed article (release 1.1; minimal model `OAL` values):
+
+| Setting | `OAL` value | Meaning |
+| --- | --- | --- |
+| `TOREN` | 2 | wall height of the toppling rule in layers (default 3) |
+| `PCR` | 0.1058 | mean number of bed grains pushed per impact (half the article value) |
+| `STROOM` | 0 | streamlines do not follow the bed |
+| `KRUIP_TERUG`, `KAATS_TERUG` | 0 | pushes always downwind; rebound after an upwind impact not mirrored |
+| `TF_BEGRENS` | 0 | no cap on the air shear stress per height level |
+| `EEN_KORREL` | 1 | one grain class (*één korrel* = one grain) |
+| `KB_MM` | 99 | height of the step that stops a pushed grain (mm); 99 = no step blocking |
+| `PLAFOND` | 1 | the ceiling D/(D − h) with D = 107 mm (*plafond* = ceiling); 0 = omitted |
+| `MOD_F` | – | 0 = no wind acceleration from flow theory |
+| `MOD_ZC` | – | wind acceleration on airborne grains only below (> 0) or only above (< 0) this height in mm; −1000 = none in the air |
+| `MOD_FG` | – | 0 = no wind acceleration for wind-driven sliding |
+| `KRUIP_WIND` | 1 | wind factor f² on the creep distance; 0 = off |
+| `WINDKNIP`, `WINDKNIP_HOEK` | 1, 12 | cut-off for sliding behind obstacles (*windknip*), and its angle in degrees; `WINDKNIP=0` = no cut-off |
+| `KRUIP_GLIJ`, `KG_N` | 0, 2 | pushed grains move by the sliding rule after an initial push of `KG_N` columns |
+| `GLIJ_KRUIP` | 0 | sliding grains move by the creep rule (*glijden* = sliding) |
+| `WR_UB` | – | bed shear velocity of wind-driven sliding (m/s); default from Owen (1964): 0.8 × the threshold of fine sand |
+| `SALTATIE` | 1 | 0 = no aerodynamic entrainment into saltation |
+
 The code contains further switches from the development of the model (variants and diagnostic counters). They are off
 by default; with a switch off, the result is bit-identical to the run without it. Variable and function names inside the
 code are partly Dutch; comments and output are in English.
@@ -119,11 +180,13 @@ Each run writes a compressed NumPy file. The main arrays (one row per record):
 | `skr` | sum of the creep distances in the window (m) |
 | `wr` | wind-driven sliding in the window: number of sliding grains, sum of the sliding distance (m) |
 | `U` | mean wind speed of the gust series in the window (m/s; only meaningful with gusts) |
+| `kg` | release 1.1, `KRUIP_GLIJ`: pushes, columns travelled and stops in the cut-off in the window |
 
 ## Licence and citation
 
 The code is released under the MIT licence (`LICENSE`). The figures and the photograph are released under CC BY 4.0.
-How to cite this software is given in `CITATION.cff`; the archived version is at Zenodo, https://doi.org/10.5281/zenodo.24323843.
+How to cite this software is given in `CITATION.cff`. Release 1.0.0 is archived at Zenodo, https://doi.org/10.5281/zenodo.24323843;
+release 1.1.0 adds the code and settings of the near-bed article.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in
 consultation with the author, who set the questions, the experiments and the choices and judged every result.

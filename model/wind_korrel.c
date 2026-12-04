@@ -626,11 +626,13 @@ static double wr_tau_c(int k, int kb, double sl) {
     double tref = tanpiv(1, 1), mu = wr_piv * tanpiv(dkl(k), dkl(kb)) + hel_d(sl, 4); if (mu < 0.1 * tref) mu = 0.1 * tref;
     return P.rho_a * ustk[k] * ustk[k] * mu / tref * (1 + 3 * cohesie);
 }
+int wr_knip = 1;   /* 30 Nov.: WINDKNIP; 0 = wind-driven sliding without the 12-degree cut-off */
+double wr_ub = -1.0; int glij_kruip = 0;   /* 2 Dec.: WR_UB (bed shear velocity of sliding, m/s; < 0 = Owen) and GLIJ_KRUIP (sliding grains move by the creep rule) */
 static void wind_rollen(double us_b, double dtu) {
     double sg = sqrt(log(1 + wr_cv * wr_cv)), mu_l = -0.5 * sg * sg;
     for (int i = 0; i < N; i++) {
         if (h[i] <= 1 || gehecht(i)) continue;
-        if (schaduw && schaduw[i]) continue;
+        if (wr_knip && schaduw && schaduw[i]) continue;
         int nx = md(i + 1), k = col[(int64_t)i * HM + h[i] - 1];
         int kb = h[i] > 1 ? col[(int64_t)i * HM + h[i] - 2] : k;
         double f = omh_bed(i) ? 0.0 : (wr_mod ? wr_mod[i] : ((windmod && !wr_nomod) ? windmod[i] : 1.0)), phi = exp(mu_l + sg * nrm());
@@ -641,11 +643,21 @@ static void wind_rollen(double us_b, double dtu) {
         int nr_ = 0; { double L_ = exp(-lam), p_ = 1; do { nr_++; p_ *= U(); } while (p_ > L_); nr_--; }
         if (nr_ == 0) continue;   /* at most one sliding grain per column per update */
         int jj = i, stap = 0;
+        if (glij_kruip) {   /* 2 Dec.: GLIJ_KRUIP, displacement as in creep (random distance) */
+            while (stap < 100000) {
+                int n2 = md(jj + 1);
+                if (kbn(jj, n2, k, stap, 1)) break;
+                double le = l_cr; if (windmod) le *= modf_(n2) * modf_(n2);
+                double q = 1.0 - P.dx / le; if (q < 0) q = 0;
+                if (U() >= q) break;
+                jj = n2; stap++;
+            }
+        } else
         while (stap < 2000) {
             if (wr_maxstap > 0 && stap >= wr_maxstap) break;   /* 30 Oct.: A2 */
             int n2 = md(jj + 1);
             if (kbn(jj, n2, k, stap, 1)) break;
-            if (schaduw && schaduw[n2]) { jj = n2; stap++; break; }       /* slides into the shadow and stays */
+            if (wr_knip && schaduw && schaduw[n2]) { jj = n2; stap++; break; }       /* slides into the shadow and stays */
             double f2 = omh_bed(n2) ? 0.0 : (wr_mod ? wr_mod[n2] : ((windmod && !wr_nomod) ? windmod[n2] : 1.0));
             int kb2 = h[n2] > 0 ? col[(int64_t)n2 * HM + h[n2] - 1] : k;
             if (wr_tau_bed(phi, us_b, f2) <= wr_tau_c(k, kb2, (h[n2] - h[jj]) * P.dz / P.dx)) break;   /* 1 Nov. */
@@ -671,6 +683,7 @@ static inline void kruip_opzij(int nx, int k) {
     double p_ = sy / tanpiv(dkl(k), dkl(kb)); if (p_ > 1) p_ = 1;
     if (U() < p_) { zet_rij(rn); lat_tel[0] += 1; }
 }
+int kruip_glij = 0, kg_n = 2; double kg_tel[3]; void kg_uit(double *u) { for (int q = 0; q < 3; q++) { u[q] = kg_tel[q]; kg_tel[q] = 0; } }   /* 2 Dec.: KRUIP_GLIJ, KG_N; counters: pushes, steps, stops in the cut-off */
 static void lawine3(int i0);
 static void kruip(int j) {
     if (h[j] <= 1) return;
@@ -718,6 +731,23 @@ static void kruip(int j) {
             jj = nx; stap++;
             if (NY > 1 && lat_kr) kruip_opzij(jj, k);
         }
+    } else if (kruip_glij && kr_dir > 0) {   /* 2 Dec.: KRUIP_GLIJ, push by an impact, then the sliding rule (first KG_N columns without the stopping test) */
+        double sg_ = sqrt(log(1 + wr_cv * wr_cv)), phi_ = exp(-0.5 * sg_ * sg_ + sg_ * nrm());
+        double ub_ = wr_ub > 0 ? wr_ub : fmin(P.ustar, 0.8 * ustk[0]);
+        jj = j; stap = 0;
+        while (stap < 2000) {
+            int nx = md(jj + 1);
+            if (kbn(jj, nx, k, stap, 0)) break;
+            if (stap >= kg_n) {
+                if (schaduw && schaduw[nx]) { jj = nx; stap++; kg_tel[2] += 1; break; }
+                double f2 = omh_bed(nx) ? 0.0 : (wr_mod ? wr_mod[nx] : ((windmod && !wr_nomod) ? windmod[nx] : 1.0));
+                int kb2 = h[nx] > 0 ? col[(int64_t)nx * HM + h[nx] - 1] : k;
+                if (wr_tau_bed(phi_, ub_, f2) <= wr_tau_c(k, kb2, (h[nx] - h[jj]) * P.dz / P.dx)) break;
+            }
+            jj = nx; stap++;
+        }
+        kg_tel[0] += 1; kg_tel[1] += stap;
+        if (stap == 0) return;
     } else {
         jj = j; stap = 0;
         while (stap < 100000) {
@@ -1299,7 +1329,7 @@ int draai(int n_, int hm, uint8_t *col_, int32_t *h_, Par *par, double T,
                 }
             }
             if (windrol && nk > 1) {                     /* 16 Oct.: wind-driven sliding at the bed */
-                double ub = windrol == 2 ? fmin(P.ustar, 0.8 * ustk[0]) : us_b;
+                double ub = wr_ub > 0 ? wr_ub : (windrol == 2 ? fmin(P.ustar, 0.8 * ustk[0]) : us_b);   /* 2 Dec.: WR_UB */
                 if (NY > 1) { for (int r = 0; r < NY; r++) { zet_rij(r); wind_rollen(ub, tupd); } }
                 else wind_rollen(ub, tupd);
             }

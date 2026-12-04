@@ -52,4 +52,33 @@ for _u in ("31", "50"):
             if _sin: _s["BED_SINUS"] = _sin
             SERIES[f"{_k}{_u}{_len}"] = _s
 
+# --- Release 1.1: the near-bed article (Brugmans, in prep., "Near-bed transport determines wind ripple asymmetry?").
+# CALIBRATED: the fuller calibrated model (wall height 2 layers, half the pushes per impact). MINIMAL: the minimal model of that
+# article (one grain class, no streamline following, no extra air-stress cap, no mirrored upwind impacts, pushes always downwind,
+# no step blocking). Wind modulation series omit the ceiling D/(D - h) (PLAFOND=0).
+CALIBRATED = dict(ARTICLE, TOREN="2", PCR="0.1058")
+MINIMAL = dict(CALIBRATED, STROOM="0", KRUIP_TERUG="0", KAATS_TERUG="0", TF_BEGRENS="0", EEN_KORREL="1", KB_MM="99")
+_NOCEIL = dict(MINIMAL, PLAFOND="0")
+_ROUGH_NB = dict(MINIMAL, SALTATIE="0")                       # without saltation (no aerodynamic entrainment)
+SERIES.update({
+    "TK2": CALIBRATED, "OAL": MINIMAL,
+    # model reduction: one rule of the calibrated model removed at a time (OUA: seed 271 only)
+    "OKT": dict(CALIBRATED, KRUIP_TERUG="0"), "OKA": dict(CALIBRATED, KAATS_TERUG="0"), "ONR": dict(CALIBRATED, TF_BEGRENS="0"),
+    "OST": dict(CALIBRATED, STROOM="0"), "OEK": dict(CALIBRATED, EEN_KORREL="1"), "OUA": dict(CALIBRATED, KB_MM="99"),
+    "OGL": dict(CALIBRATED, WINDROL="0"),                    # without wind-driven sliding (comparator)
+    # wind modulation (Table 2): ceiling only, no ceiling (reference), and suppressed per pathway
+    "OLW0": dict(MINIMAL, MOD_F="0"), "OLPJ": _NOCEIL, "OLP0": dict(_NOCEIL, MOD_F="0"),
+    "OPS": dict(_NOCEIL, MOD_ZC="-1000"), "OPG": dict(_NOCEIL, MOD_FG="0"), "OPK": dict(_NOCEIL, KRUIP_WIND="0"),
+    "OWK0": dict(MINIMAL, WINDKNIP="0"),                      # sliding without the 12-degree cut-off
+    # displacement rules exchanged (Table 3); H = flat-bed transport matched
+    "VKG": dict(MINIMAL, KRUIP_GLIJ="1"), "VGK": dict(MINIMAL, GLIJ_KRUIP="1"), "VOM": dict(MINIMAL, KRUIP_GLIJ="1", GLIJ_KRUIP="1"),
+    "VKGH": dict(MINIMAL, KRUIP_GLIJ="1", PCR="1.3329"), "VGKH": dict(MINIMAL, GLIJ_KRUIP="1", WR_ZETA="4.161e+08"),
+    "VOMH": dict(MINIMAL, KRUIP_GLIJ="1", GLIJ_KRUIP="1", PCR="1.3329", WR_ZETA="4.161e+08"),
+    # without saltation: bed shear velocity of sliding 0.208 (Owen) or 0.35 m/s, roughness 0.1 or 0.007 mm
+    "ZS1": _ROUGH_NB, "ZS2": dict(_ROUGH_NB, WR_UB="0.35"), "ZS3": dict(_ROUGH_NB, MOD_Z0="0.007"),
+    "ZS4": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35"), "ZS5": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35", GLIJ_KRUIP="1"),
+})
+NEAR_BED = ("TK2", "OAL", "OKT", "OKA", "ONR", "OST", "OEK", "OUA", "OGL", "OLW0", "OLPJ", "OLP0", "OPS", "OPG", "OPK", "OWK0",
+            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5")
+
 SEEDS = (271, 272, 273, 274)

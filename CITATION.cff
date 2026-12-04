@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Wind Ripples Simulation"
-abstract: "A two-dimensional numerical model of aeolian sand ripples, with the scripts to reproduce the article 'How do wind ripples become asymmetric? A model study of initiation, size and shape'."
+abstract: "A two-dimensional numerical model of aeolian sand ripples, with the scripts to reproduce the research report 'How do wind ripples become asymmetric? A model study of initiation, size and shape'. Release 1.1 adds the code and run settings of the article 'Near-bed transport determines wind ripple asymmetry?'."
 type: software
 authors:
   - family-names: Brugmans
     given-names: Freddy
-version: 1.0.0
-doi: 10.5281/zenodo.24323843
-date-released: 2026-11-18
+version: 1.1.0
+# DOI of release 1.1.0: to be added after archiving at Zenodo (release 1.0.0: 10.5281/zenodo.24323843)
+date-released: 2026-12-04
 license: MIT
 keywords:
   - aeolian ripples
