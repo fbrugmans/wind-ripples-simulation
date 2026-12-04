@@ -52,7 +52,7 @@ for _u in ("31", "50"):
             if _sin: _s["BED_SINUS"] = _sin
             SERIES[f"{_k}{_u}{_len}"] = _s
 
-# --- Release 1.1: the near-bed article (Brugmans, in prep., "Near-bed transport determines wind ripple asymmetry?").
+# --- Release 1.1: the near-bed article (Brugmans, in prep., "Near-bed transport determines wind ripple asymmetry").
 # CALIBRATED: the fuller calibrated model (wall height 2 layers, half the pushes per impact). MINIMAL: the minimal model of that
 # article (one grain class, no streamline following, no extra air-stress cap, no mirrored upwind impacts, pushes always downwind,
 # no step blocking). Wind modulation series omit the ceiling D/(D - h) (PLAFOND=0).

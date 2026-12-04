@@ -1,7 +1,5 @@
 # Wind Ripples Simulation
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24323843.svg)](https://doi.org/10.5281/zenodo.24323843)
-
 A two-dimensional numerical model of aeolian sand ripples: grains saltate in a wind profile that they slow down
 themselves, impact, eject other grains, push bed grains forward (creep) and slide over the bed driven by the wind,
 while the bed shear stress and the direction of the wind over the ripples follow from linear flow theory for a rough,
@@ -9,11 +7,12 @@ undulating bed. Ripples form from a flat bed with noise; their shape is not impo
 
 This repository contains the model code and everything needed to reproduce the results of the research report
 
-> Brugmans, F. (in preparation). How do wind ripples become asymmetric? A model study of initiation, size and shape.
+> Brugmans, F. (2026). How do wind ripples become asymmetric? A model study of initiation, size and shape. Research report,
+> Zenodo, https://doi.org/10.5281/zenodo.24323843.
 
 Release 1.1 adds the model code and the run settings of the article
 
-> Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry?
+> Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry.
 
 which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-release-11)).
 
@@ -185,8 +184,9 @@ Each run writes a compressed NumPy file. The main arrays (one row per record):
 ## Licence and citation
 
 The code is released under the MIT licence (`LICENSE`). The figures and the photograph are released under CC BY 4.0.
-How to cite this software is given in `CITATION.cff`. Release 1.0.0 is archived at Zenodo, https://doi.org/10.5281/zenodo.24323843;
-release 1.1.0 adds the code and settings of the near-bed article.
+How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on (DOI to follow);
+release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
+The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in
 consultation with the author, who set the questions, the experiments and the choices and judged every result.

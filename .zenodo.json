@@ -1,0 +1,16 @@
+{
+  "title": "Wind Ripples Simulation",
+  "upload_type": "software",
+  "version": "1.1.0",
+  "description": "<p>A two-dimensional numerical model of aeolian sand ripples: grains saltate in a wind profile that they slow down themselves, impact, eject other grains, push bed grains forward (creep) and slide over the bed driven by the wind, while the bed shear stress and the direction of the wind over the ripples follow from linear flow theory for a rough, undulating bed. Ripples form from a flat bed with noise; their shape is not imposed.</p><p>The repository contains the model code (C and Python) and the run settings to reproduce the research report <em>How do wind ripples become asymmetric? A model study of initiation, size and shape</em> (doi:10.5281/zenodo.24323843) and the article <em>Near-bed transport determines wind ripple asymmetry</em> (in preparation). Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the switches and series of the near-bed article, with a reproduction test for its minimal model.</p><p>The model results are compared with the wind ripples measured on the Hulshorster Zand, the Netherlands (Brugmans 1983, Earth Surface Processes and Landforms 8, 527-534).</p>",
+  "creators": [
+    {"name": "Brugmans, Freddy"}
+  ],
+  "license": "mit",
+  "access_right": "open",
+  "keywords": ["aeolian ripples", "wind ripples", "sand transport", "saltation", "numerical model"],
+  "related_identifiers": [
+    {"identifier": "10.5281/zenodo.24323843", "relation": "isDocumentedBy", "resource_type": "publication-report", "scheme": "doi"},
+    {"identifier": "10.1002/esp.3290080604", "relation": "references", "resource_type": "publication-article", "scheme": "doi"}
+  ]
+}
