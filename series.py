@@ -78,7 +78,15 @@ SERIES.update({
     "ZS1": _ROUGH_NB, "ZS2": dict(_ROUGH_NB, WR_UB="0.35"), "ZS3": dict(_ROUGH_NB, MOD_Z0="0.007"),
     "ZS4": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35"), "ZS5": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35", GLIJ_KRUIP="1"),
 })
+# --- Release 1.2: height of the wind acceleration (two-hour runs, TEIND=7200; window 90-120 min). Starting from OLPJ, the
+# acceleration acts on airborne grains only below zz mm above the local bed (ZOzz; sliding and creep distance keep it), or only
+# above zz mm (ZBzz; sliding and creep distance without it). ZB20 seed 271 was stopped after 12 h of computing time.
+HEIGHT_CUT = {}
+for _zz in ("05", "10", "20", "40"):
+    HEIGHT_CUT["ZO" + _zz] = dict(_NOCEIL, MOD_ZC=str(int(_zz)), TEIND="7200")
+    HEIGHT_CUT["ZB" + _zz] = dict(_NOCEIL, MOD_ZC="-" + str(int(_zz)), MOD_FG="0", KRUIP_WIND="0", TEIND="7200")
+SERIES.update(HEIGHT_CUT)
 NEAR_BED = ("TK2", "OAL", "OKT", "OKA", "ONR", "OST", "OEK", "OUA", "OGL", "OLW0", "OLPJ", "OLP0", "OPS", "OPG", "OPK", "OWK0",
-            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5")
+            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5") + tuple(HEIGHT_CUT)
 
 SEEDS = (271, 272, 273, 274)

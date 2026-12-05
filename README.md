@@ -14,9 +14,10 @@ This repository contains the model code and everything needed to reproduce the r
 
 Release 1.1 adds the model code and the run settings of the article
 
-> Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry.
+> Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry in a grain-cell model.
 
-which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-release-11)).
+which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-and-12)).
+Release 1.2 adds the run settings of its test of the height at which the wind acceleration acts.
 
 The model results are compared with the ripples measured on the Hulshorster Zand, the Netherlands, by
 Brugmans (1983), *Earth Surface Processes and Landforms* 8, 527–534, https://doi.org/10.1002/esp.3290080604.
@@ -69,7 +70,7 @@ analyses goes to `analysis/output/`, figures to `analysis/figures/`. Which scrip
 
 The complete settings of each series are in `series.py`.
 
-## The near-bed article (release 1.1)
+## The near-bed article (releases 1.1 and 1.2)
 
 The near-bed article starts from the calibrated model (`TK2`: the article model above with a wall height of 2 layers
 and half the pushes per impact) and removes the rules that the shape does not need. What remains is the minimal model
@@ -95,10 +96,14 @@ bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(s
 | VKG, VGK, VOM | displacement rules exchanged: pushed grains move by the sliding rule, sliding grains move by the creep rule, both | Table 3, Figure 5 |
 | VKGH, VGKH, VOMH | the same with the flat-bed transport of the altered process matched | Table 3 |
 | ZS1–ZS5 | without saltation: bed shear velocity of sliding 0.208 or 0.35 m/s, roughness length 0.1 or 0.007 mm; ZS5 with the creep rule for sliding grains | §4.3, Figure 5 |
+| ZO05, ZO10, ZO20, ZO40 | release 1.2: OLPJ with the wind acceleration on airborne grains only below 5, 10, 20 or 40 mm above the local bed; sliding and creep distance keep it | §3.3, §4.2 (height of the perturbation) |
+| ZB05, ZB10, ZB20, ZB40 | release 1.2: OLPJ with the wind acceleration on airborne grains only above 5, 10, 20 or 40 mm; sliding and creep distance without it | §3.3, §4.2 (height of the perturbation) |
 
 The first 60 s of every series are bit-identical to the article runs. The wind-modulation series (`OLPJ`, `OPS`, `OPG`,
 `OPK`, `OLP0`) ran for four hours; the article uses 90–120 min. Two runs of `OLP0` were stopped for lack of computational
-progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The analysis scripts of the near-bed article are not part of this release.
+progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The height series (`ZO..`, `ZB..`, release 1.2) run for
+two hours; the article uses 90–120 min and the pre-specified test at 20 mm. Seed 271 of `ZB20` was stopped after 12 h of computing
+time (forms at the scale of the domain) and is not used. The analysis scripts of the near-bed article are not part of this release.
 
 ## Repository structure
 
@@ -189,6 +194,8 @@ The code is released under the MIT licence (`LICENSE`). The figures and the phot
 How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on:
 release 1.1.0 https://doi.org/10.5281/zenodo.24815811, all versions https://doi.org/10.5281/zenodo.24815810.
 Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
+Release 1.2.0 leaves the model code unchanged and adds the series of the height test (`ZO..`, `ZB..`); their first 60 s are
+bit-identical to the article runs.
 The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in
