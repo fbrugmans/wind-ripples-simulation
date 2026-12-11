@@ -74,7 +74,7 @@ SERIES.update({
     "VKG": dict(MINIMAL, KRUIP_GLIJ="1"), "VGK": dict(MINIMAL, GLIJ_KRUIP="1"), "VOM": dict(MINIMAL, KRUIP_GLIJ="1", GLIJ_KRUIP="1"),
     "VKGH": dict(MINIMAL, KRUIP_GLIJ="1", PCR="1.3329"), "VGKH": dict(MINIMAL, GLIJ_KRUIP="1", WR_ZETA="4.161e+08"),
     "VOMH": dict(MINIMAL, KRUIP_GLIJ="1", GLIJ_KRUIP="1", PCR="1.3329", WR_ZETA="4.161e+08"),
-    # without saltation: bed shear velocity of sliding 0.208 (Owen) or 0.35 m/s, roughness 0.1 or 0.007 mm
+    # without saltation: bed shear velocity of sliding 0.203 (Owen) or 0.35 m/s, roughness 0.1 or 0.007 mm
     "ZS1": _ROUGH_NB, "ZS2": dict(_ROUGH_NB, WR_UB="0.35"), "ZS3": dict(_ROUGH_NB, MOD_Z0="0.007"),
     "ZS4": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35"), "ZS5": dict(_ROUGH_NB, MOD_Z0="0.007", WR_UB="0.35", GLIJ_KRUIP="1"),
 })

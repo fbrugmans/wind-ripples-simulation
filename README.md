@@ -16,8 +16,9 @@ Release 1.1 adds the model code and the run settings of the article
 
 > Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry in a grain-cell model.
 
-which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-and-12)).
-Release 1.2 adds the run settings of its test of the height at which the wind acceleration acts.
+which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-to-13)).
+Release 1.2 adds the run settings of its test of the height at which the wind acceleration acts. Release 1.3 adds the
+analysis scripts of that article (see [Analyses of the near-bed article](#analyses-of-the-near-bed-article-release-13)).
 
 The model results are compared with the ripples measured on the Hulshorster Zand, the Netherlands, by
 Brugmans (1983), *Earth Surface Processes and Landforms* 8, 527–534, https://doi.org/10.1002/esp.3290080604.
@@ -70,13 +71,13 @@ analyses goes to `analysis/output/`, figures to `analysis/figures/`. Which scrip
 
 The complete settings of each series are in `series.py`.
 
-## The near-bed article (releases 1.1 and 1.2)
+## The near-bed article (releases 1.1 to 1.3)
 
 The near-bed article starts from the calibrated model (`TK2`: the article model above with a wall height of 2 layers
 and half the pushes per impact) and removes the rules that the shape does not need. What remains is the minimal model
 `OAL`: one grain class (176 µm), no streamline following, no extra air-stress cap, no mirrored upwind impacts, pushes
 always downwind and no step blocking. Wind-driven sliding is the only process beyond saltation, impacts, creep and
-avalanching. Run all its series with
+avalanching. Appendix B of the article (Table B1) lists the series names below. Run all its series with
 
 ```bash
 bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(series.NEAR_BED))")
@@ -89,13 +90,13 @@ bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(s
 | OKT, OKA, ONR, OST, OEK, OUA | the calibrated model with one rule removed: pushes always downwind, rebound not mirrored, no air-stress cap, no streamline following, one grain class, no step blocking (OUA: seed 271 only) | model reduction |
 | OGL | the calibrated model without wind-driven sliding | model reduction (comparator) |
 | OLW0 | the minimal model with the ceiling D/(D − h) only (no wind acceleration from flow theory) | §4.2, ceiling |
-| OLPJ | the minimal model without the ceiling | Table 2 and Figure 4 (reference) |
-| OPS, OPG, OPK | OLPJ with the wind acceleration suppressed on airborne trajectories, on sliding or on the creep distance | Table 2, Figure 4 |
-| OLP0 | OLPJ without wind acceleration anywhere | Table 2, Figure 4 |
+| OLPJ | the minimal model without the ceiling | Table 3 and Figure 4 (reference) |
+| OPS, OPG, OPK | OLPJ with the wind acceleration suppressed on airborne trajectories, on sliding or on the creep distance | Table 3, Figure 4 |
+| OLP0 | OLPJ without wind acceleration anywhere | Table 3, Figure 4 |
 | OWK0 | the minimal model without the 12° cut-off for sliding | §4.2, cut-off |
-| VKG, VGK, VOM | displacement rules exchanged: pushed grains move by the sliding rule, sliding grains move by the creep rule, both | Table 3, Figure 5 |
-| VKGH, VGKH, VOMH | the same with the flat-bed transport of the altered process matched | Table 3 |
-| ZS1–ZS5 | without saltation: bed shear velocity of sliding 0.208 or 0.35 m/s, roughness length 0.1 or 0.007 mm; ZS5 with the creep rule for sliding grains | §4.3, Figure 5 |
+| VKG, VGK, VOM | displacement rules exchanged: pushed grains move by the sliding rule, sliding grains move by the creep rule, both | Table 4, Figure 5 |
+| VKGH, VGKH, VOMH | the same with the flat-bed transport of the altered process matched | Table 4 |
+| ZS1–ZS5 | without saltation: bed shear velocity of sliding 0.203 or 0.35 m/s, roughness length 0.1 or 0.007 mm; ZS5 with the creep rule for sliding grains | §4.3, Figure 5 |
 | ZO05, ZO10, ZO20, ZO40 | release 1.2: OLPJ with the wind acceleration on airborne grains only below 5, 10, 20 or 40 mm above the local bed; sliding and creep distance keep it | §3.3, §4.2 (height of the perturbation) |
 | ZB05, ZB10, ZB20, ZB40 | release 1.2: OLPJ with the wind acceleration on airborne grains only above 5, 10, 20 or 40 mm; sliding and creep distance without it | §3.3, §4.2 (height of the perturbation) |
 
@@ -103,7 +104,24 @@ The first 60 s of every series are bit-identical to the article runs. The wind-m
 `OPK`, `OLP0`) ran for four hours; the article uses 90–120 min. Two runs of `OLP0` were stopped for lack of computational
 progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The height series (`ZO..`, `ZB..`, release 1.2) run for
 two hours; the article uses 90–120 min and the pre-specified test at 20 mm. Seed 271 of `ZB20` was stopped after 12 h of computing
-time (forms at the scale of the domain) and is not used. The analysis scripts of the near-bed article are not part of this release.
+time (forms at the scale of the domain) and is not used.
+
+### Analyses of the near-bed article (release 1.3)
+
+```bash
+bash scripts/run_near_bed_analyses.sh     # numbers, tables and figures of the near-bed article from the runs in runs/
+```
+
+The scripts in `analysis/near_bed/` are the ones used for the article, unchanged except for where they look for runs (the
+folder in the environment variable `RUNS`, by default the current folder). Their comments and printed labels are in Dutch;
+`scripts/run_near_bed_analyses.sh` notes which output file gives which table, section or figure. Text output goes to
+`analysis/near_bed/output/`, figures to `analysis/near_bed/`. The scripts contain the crest detection, the skewness measure
+Sk (`analyse_bandfase.py`, `analyse_robuust_e.py`), the noise surrogates (`analyse_fase.py`), the pattern check
+(`analyse_zondersalt.patroon`) and the crest tracking (`analyse_harmonica.py`, `analyse_kamsporen.py`). Run from the release
+runs, they reproduce the numbers of the article; `analyse_windoal.py` also lists a comparison series `OKW0` that is not
+part of the release and is skipped. `analyse_verplaatsing_patroon.py` was written for this release to reproduce an inline
+pattern check of the article (the patterns in Table 4); `hoogtesnede_v0.txt` records the bit-identity check that replaced the
+pre-specified path-noise condition of the height test.
 
 ## Repository structure
 
@@ -115,9 +133,10 @@ time (forms at the scale of the domain) and is not used. The analysis scripts of
 | `model/tabel_vandriest_*.npz` | tables A(k), B(k) for the wind with a viscous sublayer (only for the comparison series) |
 | `run_model.py`, `series.py` | start a run; the settings of all series |
 | `tests/` | the reproduction tests (article model; minimal model of the near-bed article) and their references |
-| `analysis/` | the analyses of the article; `measure.py` holds the measuring rule |
+| `analysis/` | the analyses of the research report; `measure.py` holds the measuring rule |
+| `analysis/near_bed/` | release 1.3: the analyses and figure scripts of the near-bed article |
 | `analysis/figures/` | the figure scripts and the photograph of Figure 2 |
-| `scripts/` | run all series; run all analyses |
+| `scripts/` | run all series; run all analyses of the report (`run_article_analyses.sh`) or of the near-bed article (`run_near_bed_analyses.sh`) |
 
 ## Settings
 
@@ -197,6 +216,7 @@ all versions https://doi.org/10.5281/zenodo.24815810.
 Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
 Release 1.2.0 leaves the model code unchanged and adds the series of the height test (`ZO..`, `ZB..`); their first 60 s are
 bit-identical to the article runs.
+Release 1.3.0 leaves the model code and the series unchanged and adds the analysis scripts of the near-bed article.
 The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in

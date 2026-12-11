@@ -1,0 +1,5 @@
+V0 GEHAALD (OLPJ-instellingen, KRUIP_WIND=1 expliciet, 60 s, bit-gelijk aan c23_z271_OLPJ.npz)
+V0b GEHAALD (MOD_ZC=1000 bit-gelijk aan OLPJ, 60 s: rekenpad van de snede zonder plafond = 1.0 x m; vervangt padcontrole _ZK, afwijking 4 dec.)
+V1 GEHAALD (ZO20 wijkt af van OLPJ, 60 s)
+V1 GEHAALD (ZB20 wijkt af van OLPJ, 60 s)
+V2 (informatief, geen stopvoorwaarde): bit-gelijk aan c23_z271_OLP0.npz (ZB bij 1000 mm = versnelling nergens; verschil = rekenpad)
