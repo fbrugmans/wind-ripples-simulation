@@ -7,8 +7,11 @@ authors:
   - family-names: Brugmans
     given-names: Freddy
 version: 1.3.0
-doi: 10.5281/zenodo.24868698
+doi: 10.5281/zenodo.25085094
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25085094
+    description: "Release 1.3.0"
   - type: doi
     value: 10.5281/zenodo.24868698
     description: "Release 1.2.0"
