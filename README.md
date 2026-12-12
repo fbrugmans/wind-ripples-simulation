@@ -16,9 +16,11 @@ Release 1.1 adds the model code and the run settings of the article
 
 > Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry in a grain-cell model.
 
-which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-to-13)).
+which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-to-131)).
 Release 1.2 adds the run settings of its test of the height at which the wind acceleration acts. Release 1.3 adds the
-analysis scripts of that article (see [Analyses of the near-bed article](#analyses-of-the-near-bed-article-release-13)).
+analysis scripts of that article (see [Analyses of the near-bed article](#analyses-of-the-near-bed-article-releases-13-and-131)).
+Release 1.3.1 adds the series and analyses of its onset, size-limit and local-entrainment experiments, with two switches
+that are off by default.
 
 The model results are compared with the ripples measured on the Hulshorster Zand, the Netherlands, by
 Brugmans (1983), *Earth Surface Processes and Landforms* 8, 527–534, https://doi.org/10.1002/esp.3290080604.
@@ -71,7 +73,7 @@ analyses goes to `analysis/output/`, figures to `analysis/figures/`. Which scrip
 
 The complete settings of each series are in `series.py`.
 
-## The near-bed article (releases 1.1 to 1.3)
+## The near-bed article (releases 1.1 to 1.3.1)
 
 The near-bed article starts from the calibrated model (`TK2`: the article model above with a wall height of 2 layers
 and half the pushes per impact) and removes the rules that the shape does not need. What remains is the minimal model
@@ -99,14 +101,20 @@ bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(s
 | ZS1–ZS5 | without saltation: bed shear velocity of sliding 0.203 or 0.35 m/s, roughness length 0.1 or 0.007 mm; ZS5 with the creep rule for sliding grains | §4.3, Figure 5 |
 | ZO05, ZO10, ZO20, ZO40 | release 1.2: OLPJ with the wind acceleration on airborne grains only below 5, 10, 20 or 40 mm above the local bed; sliding and creep distance keep it | §3.3, §4.2 (height of the perturbation) |
 | ZB05, ZB10, ZB20, ZB40 | release 1.2: OLPJ with the wind acceleration on airborne grains only above 5, 10, 20 or 40 mm; sliding and creep distance without it | §3.3, §4.2 (height of the perturbation) |
+| UB28, UB35, UB42, UB50 | release 1.3.1: OAL at u* = 0.28, 0.35, 0.42 or 0.50 m/s, 30 min, a record every 5 s | §3.3, §4.1, §5.2 (onset and friction velocity) |
+| MGV | release 1.3.1: OAL with the per-process counter (`GPKOL`), 2 h | §3.3, §4.5 (size limits) |
+| MG69, MG143, MG268, MGH | release 1.3.1: MGV with a sine imposed at 30 s: wavelength 69, 143 or 268 mm and crest-to-trough height 6 mm; MGH 143 mm and 12 mm | §3.3, §4.5 (size limits) |
+| ALV5, ALV7, ALV9 | release 1.3.1: MGV with local aerodynamic entrainment from 30 s at a rate of 10⁵, 10⁷ or 10⁹ grains per m² per s per Pa, with its per-column counter (`AEKOL`) | §4.5 (entrainment from the crest) |
+| ALH9 | release 1.3.1: MGH with local aerodynamic entrainment at 10⁹ | §4.5 (entrainment from the crest) |
 
 The first 60 s of every series are bit-identical to the article runs. The wind-modulation series (`OLPJ`, `OPS`, `OPG`,
 `OPK`, `OLP0`) ran for four hours; the article uses 90–120 min. Two runs of `OLP0` were stopped for lack of computational
 progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The height series (`ZO..`, `ZB..`, release 1.2) run for
 two hours; the article uses 90–120 min and the pre-specified test at 20 mm. Seed 271 of `ZB20` was stopped after 12 h of computing
-time (forms at the scale of the domain) and is not used.
+time (forms at the scale of the domain) and is not used. The series of release 1.3.1 (`UB..`, `MG..`, `AL..`) are bit-identical to the
+article runs in their first 60 s (`UB..`) or 90 s, which includes imposing the sine and switching on local entrainment at 30 s.
 
-### Analyses of the near-bed article (release 1.3)
+### Analyses of the near-bed article (releases 1.3 and 1.3.1)
 
 ```bash
 bash scripts/run_near_bed_analyses.sh     # numbers, tables and figures of the near-bed article from the runs in runs/
@@ -122,6 +130,11 @@ runs, they reproduce the numbers of the article; `analyse_windoal.py` also lists
 part of the release and is skipped. `analyse_verplaatsing_patroon.py` was written for this release to reproduce an inline
 pattern check of the article (the patterns in Table 4); `hoogtesnede_v0.txt` records the bit-identity check that replaced the
 pre-specified path-noise condition of the height test.
+
+Release 1.3.1 adds `analyse_ustar_begin.py` and `analyse_ustar_drempel.py` (onset and friction velocity, series `UB..`),
+`analyse_maatgrens.py` and `analyse_maatgrens_begin.py` (size limits: growth per wavelength band and crest-minus-trough change per
+process, series `MGV`, `MG..`, `MGH`), `analyse_aerolok.py` (local aerodynamic entrainment, series `AL..` against `MGV` and `MGH`)
+and `analyse_glijkam.py` (sliding over the crest in `ALV9`). Run from the release runs, they reproduce the stored output byte for byte.
 
 ## Repository structure
 
@@ -185,6 +198,10 @@ Settings used by the near-bed article (release 1.1; minimal model `OAL` values):
 | `GLIJ_KRUIP` | 0 | sliding grains move by the creep rule (*glijden* = sliding) |
 | `WR_UB` | – | bed shear velocity of wind-driven sliding (m/s); default from Owen (1964): 0.8 × the threshold of fine sand |
 | `SALTATIE` | 1 | 0 = no aerodynamic entrainment into saltation |
+| `GPKOL` | 0 | counter: per record and column the cells removed and deposited by each process (`gp`) |
+| `BED_SINUS`, `SINUS_T` | –, 0 | imposed sine `n,a` (wavelength 2140/n mm, amplitude a mm); release 1.3.1: `SINUS_T` > 0 imposes it at that time (s) instead of at the start |
+| `AERO_LOKAAL`, `AERO_LOK_T`, `AERO_ZETA` | 0, 0, 1e5 | release 1.3.1: local aerodynamic entrainment per column (the stress of the accelerated wind against the threshold of the top grain) from `AERO_LOK_T` s, at rate `AERO_ZETA` (grains per m² per s per Pa); default off: entrainment in a random column against the domain-mean bed stress |
+| `AEKOL` | 0 | release 1.3.1 counter: grains entrained by the wind per record and column (`ae`) |
 
 The code contains further switches from the development of the model (variants and diagnostic counters). They are off
 by default; with a switch off, the result is bit-identical to the run without it. Variable and function names inside the
@@ -206,18 +223,24 @@ Each run writes a compressed NumPy file. The main arrays (one row per record):
 | `wr` | wind-driven sliding in the window: number of sliding grains, sum of the sliding distance (m) |
 | `U` | mean wind speed of the gust series in the window (m/s; only meaningful with gusts) |
 | `kg` | release 1.1, `KRUIP_GLIJ`: pushes, columns travelled and stops in the cut-off in the window |
+| `gp` | `GPKOL`: cells removed and deposited per process and column in the window (row 2c removed, row 2c + 1 deposited, for c = 0 other, 1 creep, 2 sliding, 3 avalanche, 4 landing, 5 departure) |
+| `ae` | release 1.3.1, `AEKOL`: grains entrained by the wind per column in the window |
+| `sin_t`, `sin_voor`, `sin_na` | release 1.3.1, `SINUS_T`: time of imposing the sine, bed just before and just after |
 
 ## Licence and citation
 
 The code is released under the MIT licence (`LICENSE`). The figures and the photograph are released under CC BY 4.0.
 How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on:
 release 1.1.0 https://doi.org/10.5281/zenodo.24815811, release 1.2.0 https://doi.org/10.5281/zenodo.24868698,
-release 1.3.0 https://doi.org/10.5281/zenodo.25085094,
+release 1.3.0 https://doi.org/10.5281/zenodo.25085094, release 1.3.1 (DOI follows),
 all versions https://doi.org/10.5281/zenodo.24815810.
 Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
 Release 1.2.0 leaves the model code unchanged and adds the series of the height test (`ZO..`, `ZB..`); their first 60 s are
 bit-identical to the article runs.
 Release 1.3.0 leaves the model code and the series unchanged and adds the analysis scripts of the near-bed article.
+Release 1.3.1 adds two switches that are off by default (`SINUS_T`; local aerodynamic entrainment with `AERO_LOKAAL`, `AERO_ZETA`,
+`AERO_LOK_T` and the counter `AEKOL`); with them off, both reproduction tests remain bit-identical. It adds the series `UB..`, `MG..`
+and `AL..` and their analysis scripts.
 The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in

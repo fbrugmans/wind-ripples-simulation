@@ -53,7 +53,8 @@ if GRAV:
         w.h[i] = doel
     w.korrels0 = int(w.h.sum())
 SINUS = os.environ.get("BED_SINUS")   # 25 Oct.: imposed sine "n,a": wavelength LX_MM / n, amplitude a mm (sensitivity per wavelength; ripplets in series RA/RB)
-if SINUS:
+SINUS_T = float(os.environ.get("SINUS_T", "0") or 0)   # 18 Nov. (release 1.3.1): > 0 = impose the sine only at t = SINUS_T s (after spin-up of saltation)
+def sinus_opleggen():
     n_s, a_s = int(SINUS.split(",")[0]), float(SINUS.split(",")[1]); rngS = np.random.default_rng(ZAAD + 78); basis = w.h.copy()
     prof = a_s * np.sin(2 * np.pi * n_s * np.arange(w.N) / w.N)
     for i in range(w.N):
@@ -61,7 +62,10 @@ if SINUS:
         if doel > w.h[i]:
             w.col[i * w.HM + w.h[i]: i * w.HM + doel] = rngS.choice(3, size=doel - w.h[i], p=RF.F0) if RF.F0 is not None else 0
         w.h[i] = doel
+if SINUS and not SINUS_T:
+    sinus_opleggen()
     w.korrels0 = int(w.h.sum())
+SIN_ = []   # 18 Nov.: [t, bed just before, bed just after imposing the sine]
 BEVR = int(os.environ.get("BEVROREN", "0") or 0); HEJ_ = []; _hin = np.zeros(w.N, np.int32); _hej = np.zeros(w.N, np.int32)   # 25 Oct.: frozen bed (measurement)
 if BEVR: w.p.bevroren = 1
 tel0 = w.telling()
@@ -143,11 +147,14 @@ if KETENREC:
     _RM = np.zeros(12 * 6, np.int32); _RS = np.zeros(12 * 4000 * 5, np.int32); _RH0 = np.zeros(12 * 151, np.int32); _RH1 = np.zeros(12 * 151, np.int32); _RD = np.zeros(12 * 4000 * 2)
     L.rec_zet(*[a.ctypes.data_as(ctypes.c_void_p) for a in (_RM, _RS, _RH0, _RH1, _RD)])
 GPKOL = int(os.environ.get("GPKOL", "0") or 0); GP_ = []   # 27 Oct.: GPKOL
+AERO_LOKAAL = int(os.environ.get("AERO_LOKAAL", "0") or 0); AERO_LOK_T = float(os.environ.get("AERO_LOK_T", "0") or 0); AEKOL = int(os.environ.get("AEKOL", "0") or 0); AE_ = []; AE_AAN = [False]   # 12 Dec. (release 1.3.1): local aerodynamic entrainment from AERO_LOK_T s
+if os.environ.get("AERO_ZETA"): ctypes.c_double.in_dll(L, "zeta_a").value = float(os.environ["AERO_ZETA"])
 STIJGKOL = int(os.environ.get("STIJGKOL", "0") or 0); SKK_ = []   # 28 Oct.: STIJGKOL
 RBKOL = int(os.environ.get("RBKOL", "0") or 0); RBK_ = []   # 4 Nov.: ART_KR, ART_EJ
 SKM_ = []   # 29 Oct.: KORRELMASSA
 if STIJGKOL: assert SPRONGHIST, "STIJGKOL requires SPRONGHIST=1"; _SKK = np.zeros(3 * w.N); L.zet_stijg_kol(_SKK.ctypes.data_as(ctypes.c_void_p))
 if GPKOL: _GP = np.zeros(12 * w.N, np.int32); L.gp_zet(_GP.ctypes.data_as(ctypes.c_void_p))
+if AEKOL: _AE = np.zeros(w.N, np.int32); L.ae_zet(_AE.ctypes.data_as(ctypes.c_void_p))   # 12 Dec.
 if RBKOL: _RBK = np.zeros(2 * w.N); L.zet_rb_kol(_RBK.ctypes.data_as(ctypes.c_void_p))
 RBTEL = int(os.environ.get("RBTEL", "0") or 0); RBT_ = []; RBS_ = []; _RBS = np.zeros(2)   # 6 Nov.: RBTEL
 if RBTEL: _RBT = np.zeros(6 * w.N); L.zet_rbt(_RBT.ctypes.data_as(ctypes.c_void_p))
@@ -212,6 +219,10 @@ t0 = time.time()
 while w.t < T - 1e-9:
     us = []
     for _ in range(ODT):
+        if SINUS and SINUS_T and not SIN_ and w.t >= SINUS_T - 1e-9:   # 18 Nov.: mass and per-class count recorded again
+            _hv = w.h.copy(); sinus_opleggen(); SIN_.extend([w.t, _hv, w.h.copy()])
+            w.korrels0 = int(w.h.sum()) + w.M.value; tel0 = w.telling()
+        if AERO_LOKAAL and not AE_AAN[0] and w.t >= AERO_LOK_T - 1e-9: ctypes.c_int.in_dll(L, "aero_lokaal").value = 1; AE_AAN[0] = True   # 12 Dec.
         if RF.VLAGEN:                                   # 19 Oct.: VLAGEN=0 = constant wind (u* 0.35 m/s)
             Uw += -(Uw - 5.0) / 20.0 + 1.75 * np.sqrt(2.0 / 20.0) * rngU.standard_normal()
             Uw = min(max(Uw, 1.0), 8.0)
@@ -263,6 +274,7 @@ while w.t < T - 1e-9:
     if SPRONGHIST: L.sprong_uit(_sh); SH_.append(_sh.copy()); L.stijg_uit(_ST.ctypes.data_as(ctypes.c_void_p)); ST_.append(_ST.copy())
     TEL_.append(_TEL.copy()); _TEL[:] = 0; L.zij_uit(_ZIJ.ctypes.data_as(ctypes.c_void_p)); ZIJ_.append(_ZIJ.copy()); L.begr_uit(_BEGR.ctypes.data_as(ctypes.c_void_p)); BEGR_.append(_BEGR.copy()); L.law_uit(_LAW.ctypes.data_as(ctypes.c_void_p)); LAW_.append(_LAW.copy()); L.ld_uit(_LD.ctypes.data_as(ctypes.c_void_p)); LD2_.append(_LD.copy()); L.lk_uit(_LK.ctypes.data_as(ctypes.c_void_p)); LK_.append(_LK.copy()); LKK_.append(_LKK.astype(np.float32)); _LKK[:] = 0; L.kb_uit(_KB.ctypes.data_as(ctypes.c_void_p)); KB_.append(_KB.copy()); L.rt_uit(_RT.ctypes.data_as(ctypes.c_void_p)); RT_.append(_RT.copy())
     if GPKOL: GP_.append(_GP.reshape(12, w.N).copy()); _GP[:] = 0   # 27 Oct.
+    if AEKOL: AE_.append(_AE.copy()); _AE[:] = 0   # 12 Dec.
     if STIJGKOL: SKK_.append(_SKK.reshape(3, w.N).astype(np.float32)); _SKK[:] = 0   # 28 Oct.
     if RBKOL: RBK_.append(_RBK.reshape(2, w.N).astype(np.float32)); _RBK[:] = 0   # 4 Nov.
     if KRTEL: KTK_.append(_KTK.reshape(6, w.N).astype(np.float32)); _KTK[:] = 0; KTH_.append(_KTH.copy()); _KTH[:] = 0; L.kt_uit(_KTS.ctypes.data_as(ctypes.c_void_p)); KTS_.append(_KTS.copy())   # 7 Nov.
@@ -279,7 +291,7 @@ while w.t < T - 1e-9:
 hmx_ = int(w.h.max()); BED = w.col.reshape(w.N, w.HM)[:, :hmx_].copy()   # 24 Oct.: complete bed structure at the end (grain class per cell)
 np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_), kg=np.array(KG_), bed=BED, bed_h=w.h.copy())
 if SPRONGHIST: _d = dict(np.load(NAAM)); _d["sh"] = np.array(SH_).reshape(len(SH_), 3, 2000); _d["stijg"] = np.array(ST_); np.savez_compressed(NAAM, **_d)
-_d = dict(np.load(NAAM)); _d["tel"] = np.array(TEL_); _d["zij"] = np.array(ZIJ_); _d["begr"] = np.array(BEGR_); _d["lawtel"] = np.array(LAW_); _d["lawdiag"] = np.array(LD2_); _d["lawketen"] = np.array(LK_); _d["lk_kol"] = np.array(LKK_); _d["kb"] = np.array(KB_); _d["roltel"] = np.array(RT_); (_d.update(gp=np.array(GP_)) if GPKOL else None); (_d.update(rec_n=ctypes.c_int.in_dll(L, "rec_n").value, rec_hw=ctypes.c_int.in_dll(L, "rec_hw").value, rec_meta=_RM.reshape(12, 6), rec_st=_RS.reshape(12, 4000, 5), rec_h0=_RH0.reshape(12, 151), rec_h1=_RH1.reshape(12, 151), rec_d=_RD.reshape(12, 4000, 2)) if KETENREC else None); np.savez_compressed(NAAM, **_d)   # 26 Oct. (cell size diagnostics)
+_d = dict(np.load(NAAM)); _d["tel"] = np.array(TEL_); _d["zij"] = np.array(ZIJ_); _d["begr"] = np.array(BEGR_); _d["lawtel"] = np.array(LAW_); _d["lawdiag"] = np.array(LD2_); _d["lawketen"] = np.array(LK_); _d["lk_kol"] = np.array(LKK_); _d["kb"] = np.array(KB_); _d["roltel"] = np.array(RT_); (_d.update(gp=np.array(GP_)) if GPKOL else None); (_d.update(ae=np.array(AE_)) if AEKOL else None); (_d.update(rec_n=ctypes.c_int.in_dll(L, "rec_n").value, rec_hw=ctypes.c_int.in_dll(L, "rec_hw").value, rec_meta=_RM.reshape(12, 6), rec_st=_RS.reshape(12, 4000, 5), rec_h0=_RH0.reshape(12, 151), rec_h1=_RH1.reshape(12, 151), rec_d=_RD.reshape(12, 4000, 2)) if KETENREC else None); np.savez_compressed(NAAM, **_d)   # 26 Oct. (cell size diagnostics)
 if BEVR: _d = dict(np.load(NAAM)); _d["hej"] = np.array(HEJ_); np.savez_compressed(NAAM, **_d)
 if STIJGKOL: _d = dict(np.load(NAAM)); _d["sk"] = np.array(SKK_); np.savez_compressed(NAAM, **_d)   # 28 Oct.
 if RBKOL: _d = dict(np.load(NAAM)); _d["rb"] = np.array(RBK_); np.savez_compressed(NAAM, **_d)   # 4 Nov.
@@ -290,6 +302,7 @@ _d = dict(np.load(NAAM)); _d["skm"] = np.array(SKM_); np.savez_compressed(NAAM, 
 if GLIJTEL: _d = dict(np.load(NAAM)); _d["gl"] = np.array(GL_); np.savez_compressed(NAAM, **_d)   # 30 Oct.: GLIJTEL
 if FLUXTEL: _d = dict(np.load(NAAM)); _d["ft"] = np.array(FT_); _d["fts"] = np.array(FTS_); np.savez_compressed(NAAM, **_d)   # 30 Oct.: FLUXTEL
 if MODTEL: _d = dict(np.load(NAAM)); _d["md"] = np.array(MD_); (_d.update(mdg=np.array(MDG_)) if MOD_FG is not None else None); np.savez_compressed(NAAM, **_d)   # 30 Oct.
+if SIN_: _d = dict(np.load(NAAM)); _d["sin_t"] = SIN_[0]; _d["sin_voor"] = SIN_[1]; _d["sin_na"] = SIN_[2]; np.savez_compressed(NAAM, **_d)   # 18 Nov.
 if BEVR: assert int(w.h.sum()) == w.korrels0   # frozen: bed unchanged
 elif not OPEN: assert w.massa_ok() and np.array_equal(w.telling(), tel0)
 else: L.open_uit(open_tel); print('OPEN: inside', open_tel[0], 'out', open_tel[1])

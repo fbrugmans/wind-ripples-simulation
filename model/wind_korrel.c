@@ -528,6 +528,7 @@ double vertrekhoek(double th_bed, double tilt, int ej) { return vertrek_h(th_bed
 int hoek_hel = 1, kruip_hel = 1;   /* 15 Oct. (symmetry diagnostics): 0 = impact angle relative to the horizontal instead of the local bed; 0 = creep distance coarse without slope term */
 int kruip_wind = 0;   /* 4 Oct.: wind drag on rolling grains (Manukyan & Prigozhin 2009): creep distance x (modulation factor)^2 */
 int aero_lokaal = 0; double zeta_a = 1e5;
+static int32_t *ae_kol = 0; void ae_zet(int32_t *a) { ae_kol = a; }   /* 12 Dec. (release 1.3.1): aerodynamic entrainment per column (counter only, AEKOL) */
 void zet_schaduw(uint8_t *s_) { schaduw = s_; sch0 = s_; }
 static inline double tanpiv(double D, double K) { return tan(61.5 * 3.141592653589793 / 180 * pow(D / K, -0.3)); }
 /* 6 Oct.: CREEP STOP RULE (kruip_stop = 1): a rolling grain stops where the smoothed slope
@@ -1311,7 +1312,7 @@ int draai(int n_, int hm, uint8_t *col_, int32_t *h_, Par *par, double T,
                     double lamA = zeta_a * (tau - tft) * P.dx * W * tupd;
                     if (U() < lamA) {                     /* lamA << 1: at most one grain per step */
                         uint8_t ke = P.bevroren ? 0 : (ctx = 4, pak(i)); ctx = 0;
-                        if ((wand >= 2 || bijval_eerst) && !P.bevroren) lawine(i); l_typ = 2; lanceer(i, 0.3 + 0.2 * U(), 1.0, ke); if (!P.bevroren && wand < 2 && !bijval_eerst) lawine(i); n_aero++;
+                        if ((wand >= 2 || bijval_eerst) && !P.bevroren) lawine(i); l_typ = 2; lanceer(i, 0.3 + 0.2 * U(), 1.0, ke); if (!P.bevroren && wand < 2 && !bijval_eerst) lawine(i); n_aero++; if (ae_kol) ae_kol[i]++;
                     }
                 }
                 ex = 0;
@@ -1325,7 +1326,7 @@ int draai(int n_, int hm, uint8_t *col_, int32_t *h_, Par *par, double T,
                     if (nk > 1) { int kk2 = col[(int64_t)i * HM + h[i] - 1]; if (us_b < ustk[kk2]) continue; }
                     if (stug && us_b < (nk > 1 ? ustk[col[(int64_t)i * HM + h[i] - 1]] : P.ust_fl) * stugf(i)) continue;
                     uint8_t ke = P.bevroren ? 0 : (ctx = 4, pak(i)); ctx = 0;
-                    if ((wand >= 2 || bijval_eerst) && !P.bevroren) lawine(i); l_typ = 2; lanceer(i, 0.3 + 0.2 * U(), 1.0, ke); if (!P.bevroren && wand < 2 && !bijval_eerst) lawine(i); n_aero++;
+                    if ((wand >= 2 || bijval_eerst) && !P.bevroren) lawine(i); l_typ = 2; lanceer(i, 0.3 + 0.2 * U(), 1.0, ke); if (!P.bevroren && wand < 2 && !bijval_eerst) lawine(i); n_aero++; if (ae_kol) ae_kol[i]++;
                 }
             }
             if (windrol && nk > 1) {                     /* 16 Oct.: wind-driven sliding at the bed */

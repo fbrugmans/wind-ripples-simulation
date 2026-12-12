@@ -1,5 +1,5 @@
 #!/bin/bash
-# Release 1.3: the analyses of the near-bed article (Brugmans, in preparation: 'Near-bed transport determines wind ripple asymmetry
+# Releases 1.3 and 1.3.1: the analyses of the near-bed article (Brugmans, in preparation: 'Near-bed transport determines wind ripple asymmetry
 # in a grain-cell model') from the runs in runs/ (made with scripts/run_article_series.sh and the series in series.NEAR_BED).
 # Usage:  bash scripts/run_near_bed_analyses.sh            (several hours on one core; most time goes to crest tracking)
 # Text output in analysis/near_bed/output/, figures in analysis/near_bed/. The scripts are the ones used for the article; their
@@ -32,6 +32,15 @@ run first_30_min.txt python3 "$A/analyse_begin_scheef.py" . OAL
 # section 4.4 and Figures 6, 7: crest tracks, spacing and the transfer of spacing anomalies
 run crest_tracks.txt python3 "$A/analyse_harmonica.py" REEKS=OAL,TK2
 run crest_tracks.txt python3 "$A/analyse_harmonica_patroon.py" REEKS=OAL,TK2
+# release 1.3.1. Sections 3.3, 4.1 and 5.2: onset and friction velocity (UB28-UB50; thresholds 0.25/0.30 mm added afterwards)
+run onset.txt python3 "$A/analyse_ustar_begin.py" .
+run onset_thresholds.txt python3 "$A/analyse_ustar_drempel.py" .
+# release 1.3.1. Sections 3.3 and 4.5: size limits per wavelength band and crest minus trough per process (MGV, MG69, MG143, MG268, MGH)
+run size_limits.txt python3 "$A/analyse_maatgrens.py" .
+run size_limits_start.txt python3 "$A/analyse_maatgrens_begin.py" .
+# release 1.3.1. Section 4.5: local aerodynamic entrainment from the crest (ALV5, ALV7, ALV9, ALH9 against MGV, MGH) and sliding over the crest (ALV9)
+run entrainment.txt python3 "$A/analyse_aerolok.py" . .
+run sliding_over_crest.txt python3 "$A/analyse_glijkam.py" .
 # Figures 1-7 (English labels, terms of the article)
 run figures.txt python3 "$A/reken_figuren_oal.py"
 TERMEN=2 run figures.txt python3 "$A/maak_figuur_essentie.py" en

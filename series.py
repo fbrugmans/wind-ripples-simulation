@@ -86,7 +86,20 @@ for _zz in ("05", "10", "20", "40"):
     HEIGHT_CUT["ZO" + _zz] = dict(_NOCEIL, MOD_ZC=str(int(_zz)), TEIND="7200")
     HEIGHT_CUT["ZB" + _zz] = dict(_NOCEIL, MOD_ZC="-" + str(int(_zz)), MOD_FG="0", KRUIP_WIND="0", TEIND="7200")
 SERIES.update(HEIGHT_CUT)
+# --- Release 1.3.1: onset, size limits and local aerodynamic entrainment (all from MINIMAL, seeds 271-274).
+# UBxx: onset at u* = 0.xx m/s, 30 min with a profile every 5 s. MG*: two hours with the per-process counter (GPKOL), level bed (MGV) or a sine
+# imposed at 30 s (SINUS_T): wavelength 2140/n mm and amplitude a mm from BED_SINUS "n,a" (MG69, MG143, MG268: crest-to-trough 6 mm; MGH 12 mm).
+# AL*: as MGV/MGH with local aerodynamic entrainment from 30 s (AERO_LOKAAL, AERO_LOK_T) at rate AERO_ZETA per m^2 per s per Pa, and its
+# per-column counter (AEKOL). The counters do not change the run (bit-identical without them).
+ONSET_SIZE = {f"UB{_u}": dict(MINIMAL, USTAR=f"0.{_u}", TEIND="1800", OPNAME_DT="5") for _u in ("28", "35", "42", "50")}
+_SIZE = dict(MINIMAL, GPKOL="1", TEIND="7200")
+ONSET_SIZE.update({"MGV": _SIZE, "MG69": dict(_SIZE, BED_SINUS="31,3", SINUS_T="30"), "MG143": dict(_SIZE, BED_SINUS="15,3", SINUS_T="30"),
+                   "MG268": dict(_SIZE, BED_SINUS="8,3", SINUS_T="30"), "MGH": dict(_SIZE, BED_SINUS="15,6", SINUS_T="30")})
+_AERO = dict(_SIZE, AEKOL="1", AERO_LOKAAL="1", AERO_LOK_T="30")
+ONSET_SIZE.update({"ALV5": dict(_AERO, AERO_ZETA="1e5"), "ALV7": dict(_AERO, AERO_ZETA="1e7"), "ALV9": dict(_AERO, AERO_ZETA="1e9"),
+                   "ALH9": dict(_AERO, AERO_ZETA="1e9", BED_SINUS="15,6", SINUS_T="30")})
+SERIES.update(ONSET_SIZE)
 NEAR_BED = ("TK2", "OAL", "OKT", "OKA", "ONR", "OST", "OEK", "OUA", "OGL", "OLW0", "OLPJ", "OLP0", "OPS", "OPG", "OPK", "OWK0",
-            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5") + tuple(HEIGHT_CUT)
+            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5") + tuple(HEIGHT_CUT) + tuple(ONSET_SIZE)
 
 SEEDS = (271, 272, 273, 274)
