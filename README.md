@@ -252,7 +252,7 @@ The code is released under the MIT licence (`LICENSE`). The figures and the phot
 How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on:
 release 1.1.0 https://doi.org/10.5281/zenodo.24815811, release 1.2.0 https://doi.org/10.5281/zenodo.24868698,
 release 1.3.0 https://doi.org/10.5281/zenodo.25085094, release 1.3.1 https://doi.org/10.5281/zenodo.25133143,
-release 1.3.2 (DOI to be added after archiving),
+release 1.3.2 https://doi.org/10.5281/zenodo.25158196,
 all versions https://doi.org/10.5281/zenodo.24815810.
 Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
 Release 1.2.0 leaves the model code unchanged and adds the series of the height test (`ZO..`, `ZB..`); their first 60 s are
