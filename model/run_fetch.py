@@ -155,6 +155,8 @@ SKM_ = []   # 29 Oct.: KORRELMASSA
 if STIJGKOL: assert SPRONGHIST, "STIJGKOL requires SPRONGHIST=1"; _SKK = np.zeros(3 * w.N); L.zet_stijg_kol(_SKK.ctypes.data_as(ctypes.c_void_p))
 if GPKOL: _GP = np.zeros(12 * w.N, np.int32); L.gp_zet(_GP.ctypes.data_as(ctypes.c_void_p))
 if AEKOL: _AE = np.zeros(w.N, np.int32); L.ae_zet(_AE.ctypes.data_as(ctypes.c_void_p))   # 12 Dec.
+IBAAN = int(os.environ.get("IBAAN", "0") or 0); IB_T0 = float(os.environ.get("IB_T0", "3600")); IB_T1 = float(os.environ.get("IB_T1", "4200")); IB_DT = int(os.environ.get("IB_DT", "5")); IB_ = []; IBH_ = []; IBT_ = []   # 12 Dec. (release 1.3.2): IBAAN
+if IBAAN: ctypes.c_int.in_dll(L, "sprong_aan").value = 1; _IB = np.zeros(4 * 6 * w.N); L.ib_zet(_IB.ctypes.data_as(ctypes.c_void_p))
 if RBKOL: _RBK = np.zeros(2 * w.N); L.zet_rb_kol(_RBK.ctypes.data_as(ctypes.c_void_p))
 RBTEL = int(os.environ.get("RBTEL", "0") or 0); RBT_ = []; RBS_ = []; _RBS = np.zeros(2)   # 6 Nov.: RBTEL
 if RBTEL: _RBT = np.zeros(6 * w.N); L.zet_rbt(_RBT.ctypes.data_as(ctypes.c_void_p))
@@ -256,6 +258,9 @@ while w.t < T - 1e-9:
         if KAMSTAT and int(w.t) % 5 == 0: kam_zet()
         if KETENREC and w.t >= REC_T0 - 1e-9: ctypes.c_int.in_dll(L, "rec_aan").value = 1   # 27 Oct.
         (w.draai(1.0, _hin, _hej) if BEVR else w.draai(1.0)); us.append(Uw); _TEL += w.tel   # 26 Oct. (cell size diagnostics): counters per record
+        if IBAAN and int(round(w.t)) % IB_DT == 0:   # 12 Dec.: IBAAN, record over (t - IB_DT, t]
+            if w.t - IB_DT >= IB_T0 - 1e-6 and w.t <= IB_T1 + 1e-6: IB_.append(_IB.reshape(4, 6, w.N).astype(np.float32)); IBH_.append(w.h.astype(np.int16)); IBT_.append(w.t)
+            _IB[:] = 0
         if TPTEL: L.tp_uit(_tp1); _tps += _tp1; _tpn[0] += 1   # 11 Nov.: TPTEL
         if WR: L.wr_uit(_wr.ctypes.data_as(ctypes.c_void_p)); _wrs += _wr
         if BDIFF > 0:
@@ -291,7 +296,7 @@ while w.t < T - 1e-9:
 hmx_ = int(w.h.max()); BED = w.col.reshape(w.N, w.HM)[:, :hmx_].copy()   # 24 Oct.: complete bed structure at the end (grain class per cell)
 np.savez_compressed(NAAM, dz=w.p.dz * 1e3, h=np.array(H_), ins=np.array(I_), kr=np.array(K_), t=np.array(t_), U=np.array(U_), top=np.array(G_), kra=np.array(KA_), afz=np.array(AF_), skr=np.array(SK_), korst=np.array(KS_), gt=np.array(GT_), dx=DX, h0=H0, omh_frac=OMH_SOM[0] / max(OMH_SOM[2], 1), omh_gem=OMH_SOM[1] / max(OMH_SOM[2], 1), wr=np.array(WR_), ws=np.array(WS_), kh=np.array(KH_), ist=np.array(IS_), kv=np.array(KV_), bx=np.array(BX_), ld=np.array(LD_), kg=np.array(KG_), bed=BED, bed_h=w.h.copy())
 if SPRONGHIST: _d = dict(np.load(NAAM)); _d["sh"] = np.array(SH_).reshape(len(SH_), 3, 2000); _d["stijg"] = np.array(ST_); np.savez_compressed(NAAM, **_d)
-_d = dict(np.load(NAAM)); _d["tel"] = np.array(TEL_); _d["zij"] = np.array(ZIJ_); _d["begr"] = np.array(BEGR_); _d["lawtel"] = np.array(LAW_); _d["lawdiag"] = np.array(LD2_); _d["lawketen"] = np.array(LK_); _d["lk_kol"] = np.array(LKK_); _d["kb"] = np.array(KB_); _d["roltel"] = np.array(RT_); (_d.update(gp=np.array(GP_)) if GPKOL else None); (_d.update(ae=np.array(AE_)) if AEKOL else None); (_d.update(rec_n=ctypes.c_int.in_dll(L, "rec_n").value, rec_hw=ctypes.c_int.in_dll(L, "rec_hw").value, rec_meta=_RM.reshape(12, 6), rec_st=_RS.reshape(12, 4000, 5), rec_h0=_RH0.reshape(12, 151), rec_h1=_RH1.reshape(12, 151), rec_d=_RD.reshape(12, 4000, 2)) if KETENREC else None); np.savez_compressed(NAAM, **_d)   # 26 Oct. (cell size diagnostics)
+_d = dict(np.load(NAAM)); _d["tel"] = np.array(TEL_); _d["zij"] = np.array(ZIJ_); _d["begr"] = np.array(BEGR_); _d["lawtel"] = np.array(LAW_); _d["lawdiag"] = np.array(LD2_); _d["lawketen"] = np.array(LK_); _d["lk_kol"] = np.array(LKK_); _d["kb"] = np.array(KB_); _d["roltel"] = np.array(RT_); (_d.update(gp=np.array(GP_)) if GPKOL else None); (_d.update(ae=np.array(AE_)) if AEKOL else None); (_d.update(ib=np.array(IB_), ibh=np.array(IBH_), ibt=np.array(IBT_)) if IBAAN else None); (_d.update(rec_n=ctypes.c_int.in_dll(L, "rec_n").value, rec_hw=ctypes.c_int.in_dll(L, "rec_hw").value, rec_meta=_RM.reshape(12, 6), rec_st=_RS.reshape(12, 4000, 5), rec_h0=_RH0.reshape(12, 151), rec_h1=_RH1.reshape(12, 151), rec_d=_RD.reshape(12, 4000, 2)) if KETENREC else None); np.savez_compressed(NAAM, **_d)   # 26 Oct. (cell size diagnostics)
 if BEVR: _d = dict(np.load(NAAM)); _d["hej"] = np.array(HEJ_); np.savez_compressed(NAAM, **_d)
 if STIJGKOL: _d = dict(np.load(NAAM)); _d["sk"] = np.array(SKK_); np.savez_compressed(NAAM, **_d)   # 28 Oct.
 if RBKOL: _d = dict(np.load(NAAM)); _d["rb"] = np.array(RBK_); np.savez_compressed(NAAM, **_d)   # 4 Nov.

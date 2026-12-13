@@ -16,11 +16,12 @@ Release 1.1 adds the model code and the run settings of the article
 
 > Brugmans, F. (in preparation). Near-bed transport determines wind ripple asymmetry in a grain-cell model.
 
-which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-to-131)).
+which uses a minimal version of the model (series `OAL`, see [The near-bed article](#the-near-bed-article-releases-11-to-132)).
 Release 1.2 adds the run settings of its test of the height at which the wind acceleration acts. Release 1.3 adds the
-analysis scripts of that article (see [Analyses of the near-bed article](#analyses-of-the-near-bed-article-releases-13-and-131)).
+analysis scripts of that article (see [Analyses of the near-bed article](#analyses-of-the-near-bed-article-releases-13-to-132)).
 Release 1.3.1 adds the series and analyses of its onset, size-limit and local-entrainment experiments, with two switches
-that are off by default.
+that are off by default. Release 1.3.2 adds a counter of impacts by trajectory height (off by default; it does not change the bed),
+the four counter series of the size-limit section and the scripts of its Figures 8–10 and Video S1.
 
 The model results are compared with the ripples measured on the Hulshorster Zand, the Netherlands, by
 Brugmans (1983), *Earth Surface Processes and Landforms* 8, 527–534, https://doi.org/10.1002/esp.3290080604.
@@ -73,7 +74,7 @@ analyses goes to `analysis/output/`, figures to `analysis/figures/`. Which scrip
 
 The complete settings of each series are in `series.py`.
 
-## The near-bed article (releases 1.1 to 1.3.1)
+## The near-bed article (releases 1.1 to 1.3.2)
 
 The near-bed article starts from the calibrated model (`TK2`: the article model above with a wall height of 2 layers
 and half the pushes per impact) and removes the rules that the shape does not need. What remains is the minimal model
@@ -106,6 +107,10 @@ bash scripts/run_article_series.sh $(python3 -c "import series; print(' '.join(s
 | MG69, MG143, MG268, MGH | release 1.3.1: MGV with a sine imposed at 30 s: wavelength 69, 143 or 268 mm and crest-to-trough height 6 mm; MGH 143 mm and 12 mm | §3.3, §4.5 (size limits) |
 | ALV5, ALV7, ALV9 | release 1.3.1: MGV with local aerodynamic entrainment from 30 s at a rate of 10⁵, 10⁷ or 10⁹ grains per m² per s per Pa, with its per-column counter (`AEKOL`) | §4.5 (entrainment from the crest) |
 | ALH9 | release 1.3.1: MGH with local aerodynamic entrainment at 10⁹ | §4.5 (entrainment from the crest) |
+| IB | release 1.3.2: OAL (level bed, = MGV up to 70 min) with `GPKOL` and the impact-by-trajectory counter (`IBAAN`) recorded every 5 s in 60–70 min | §3.3, §4.5, Figure 10 (crest and trough) |
+| IBZ | release 1.3.2: IB without the wind acceleration on airborne grains (`MOD_ZC=-1000`) | §4.5, Figure 10 |
+| GR | release 1.3.2: OAL, 21 min, `IBAAN` from the start and the grain-borne momentum flux by height (`TPTEL`) | §4.5, Figure 9, Video S1 (growth) |
+| WP | release 1.3.2: OAL, 70 min, `TPTEL` (wind profile with grain feedback for the mature ripple; the article uses seed 271) | §4.5, Figures 9, 10, Video S1 |
 
 The first 60 s of every series are bit-identical to the article runs. The wind-modulation series (`OLPJ`, `OPS`, `OPG`,
 `OPK`, `OLP0`) ran for four hours; the article uses 90–120 min. Two runs of `OLP0` were stopped for lack of computational
@@ -113,8 +118,10 @@ progress: seed 272 after 95 min (excluded) and seed 274 after 140 min. The heigh
 two hours; the article uses 90–120 min and the pre-specified test at 20 mm. Seed 271 of `ZB20` was stopped after 12 h of computing
 time (forms at the scale of the domain) and is not used. The series of release 1.3.1 (`UB..`, `MG..`, `AL..`) are bit-identical to the
 article runs in their first 60 s (`UB..`) or 90 s, which includes imposing the sine and switching on local entrainment at 30 s.
+The counter series of release 1.3.2 (`IB`, `IBZ`, `GR`, `WP`) are bit-identical to the article runs in their first 90 s, including the
+impact counter of `GR`; the article runs themselves give the same bed as `MGV` (`IB`, up to 70 min) and as `IB` (`GR` up to 21 min, `WP` up to 70 min).
 
-### Analyses of the near-bed article (releases 1.3 and 1.3.1)
+### Analyses of the near-bed article (releases 1.3 to 1.3.2)
 
 ```bash
 bash scripts/run_near_bed_analyses.sh     # numbers, tables and figures of the near-bed article from the runs in runs/
@@ -135,6 +142,14 @@ Release 1.3.1 adds `analyse_ustar_begin.py` and `analyse_ustar_drempel.py` (onse
 `analyse_maatgrens.py` and `analyse_maatgrens_begin.py` (size limits: growth per wavelength band and crest-minus-trough change per
 process, series `MGV`, `MG..`, `MGH`), `analyse_aerolok.py` (local aerodynamic entrainment, series `AL..` against `MGV` and `MGH`)
 and `analyse_glijkam.py` (sliding over the crest in `ALV9`). Run from the release runs, they reproduce the stored output byte for byte.
+
+Release 1.3.2 adds the scripts of the height balance and the crest–trough comparison of §4.5: `analyse_hoogtebalans.py` (growth of the
+main band per process, series `MG..`), `analyse_kambaan.py` (impacts on crest and trough by trajectory height, `IB`, `IBZ`, against `MGV`),
+`kamverlies_uitsmeer.py` (why a count over 30 s smears out the crest), `maak_figuur_mechanisme.py` (wind and descending grains over the mean
+ripple, `IB`/`WP` or `GR` in a time window), `maak_figuur_groeimomenten.py`, `maak_figuur_hoogtebalans.py`, `maak_figuur_kamverlies.py`,
+`figuren_hoogtegrens.py` (Figures 8–10 of the article) and `maak_animatie_mechanisme.py` (Video S1; the MP4 is written with
+`png_naar_mp4.swift`, which needs macOS; elsewhere only the GIF is made). Intermediate files go to the folder in the environment variable
+`OUT` (the script sets it to `analysis/near_bed/output/`). Run on the article runs, they reproduce the stored numbers, figures and video.
 
 ## Repository structure
 
@@ -202,6 +217,8 @@ Settings used by the near-bed article (release 1.1; minimal model `OAL` values):
 | `BED_SINUS`, `SINUS_T` | –, 0 | imposed sine `n,a` (wavelength 2140/n mm, amplitude a mm); release 1.3.1: `SINUS_T` > 0 imposes it at that time (s) instead of at the start |
 | `AERO_LOKAAL`, `AERO_LOK_T`, `AERO_ZETA` | 0, 0, 1e5 | release 1.3.1: local aerodynamic entrainment per column (the stress of the accelerated wind against the threshold of the top grain) from `AERO_LOK_T` s, at rate `AERO_ZETA` (grains per m² per s per Pa); default off: entrainment in a random column against the domain-mean bed stress |
 | `AEKOL` | 0 | release 1.3.1 counter: grains entrained by the wind per record and column (`ae`) |
+| `IBAAN`, `IB_T0`, `IB_T1`, `IB_DT` | 0, 3600, 4200, 5 | release 1.3.2 counter: impacts by the apex height of the trajectory above the local bed (< 1, 1–5, 5–20, ≥ 20 mm), per record of `IB_DT` s in the window `IB_T0`–`IB_T1` s (`ib`, `ibh`, `ibt`) |
+| `TPTEL` | 0 | counter: grain-borne momentum flux by height, averaged per record (`tp`, `tp_u`, `tp_z`) |
 
 The code contains further switches from the development of the model (variants and diagnostic counters). They are off
 by default; with a switch off, the result is bit-identical to the run without it. Variable and function names inside the
@@ -226,6 +243,8 @@ Each run writes a compressed NumPy file. The main arrays (one row per record):
 | `gp` | `GPKOL`: cells removed and deposited per process and column in the window (row 2c removed, row 2c + 1 deposited, for c = 0 other, 1 creep, 2 sliding, 3 avalanche, 4 landing, 5 departure) |
 | `ae` | release 1.3.1, `AEKOL`: grains entrained by the wind per column in the window |
 | `sin_t`, `sin_voor`, `sin_na` | release 1.3.1, `SINUS_T`: time of imposing the sine, bed just before and just after |
+| `ib`, `ibh`, `ibt` | release 1.3.2, `IBAAN`: per record, class of apex height (4) and column, the number of impacts and the sums of impact speed (m/s), descent angle to the x-axis and impact angle to the local bed (rad), expected and executed ejections; the bed at the end of each record (layers) and its time |
+| `tp`, `tp_u`, `tp_z` | `TPTEL`: grain-borne momentum flux per height level, the friction velocity, and the heights of the levels |
 
 ## Licence and citation
 
@@ -233,6 +252,7 @@ The code is released under the MIT licence (`LICENSE`). The figures and the phot
 How to cite this software is given in `CITATION.cff`. The software is archived at Zenodo from release 1.1.0 on:
 release 1.1.0 https://doi.org/10.5281/zenodo.24815811, release 1.2.0 https://doi.org/10.5281/zenodo.24868698,
 release 1.3.0 https://doi.org/10.5281/zenodo.25085094, release 1.3.1 https://doi.org/10.5281/zenodo.25133143,
+release 1.3.2 (DOI to be added after archiving),
 all versions https://doi.org/10.5281/zenodo.24815810.
 Release 1.1.0 reproduces the results of release 1.0.0 bit-identically and adds the code and settings of the near-bed article.
 Release 1.2.0 leaves the model code unchanged and adds the series of the height test (`ZO..`, `ZB..`); their first 60 s are
@@ -241,6 +261,8 @@ Release 1.3.0 leaves the model code and the series unchanged and adds the analys
 Release 1.3.1 adds two switches that are off by default (`SINUS_T`; local aerodynamic entrainment with `AERO_LOKAAL`, `AERO_ZETA`,
 `AERO_LOK_T` and the counter `AEKOL`); with them off, both reproduction tests remain bit-identical. It adds the series `UB..`, `MG..`
 and `AL..` and their analysis scripts.
+Release 1.3.2 adds the counter `IBAAN` (impacts by trajectory height; off by default, and with it on the bed is unchanged), the series
+`IB`, `IBZ`, `GR` and `WP`, and the scripts of Figures 8–10 and Video S1 of the near-bed article; both reproduction tests remain bit-identical.
 The DOI https://doi.org/10.5281/zenodo.24323843 belongs to the research report, not to the software.
 
 The model code, the runs, the analyses and the figures were made with Claude (Anthropic), at the direction of and in

@@ -99,7 +99,16 @@ _AERO = dict(_SIZE, AEKOL="1", AERO_LOKAAL="1", AERO_LOK_T="30")
 ONSET_SIZE.update({"ALV5": dict(_AERO, AERO_ZETA="1e5"), "ALV7": dict(_AERO, AERO_ZETA="1e7"), "ALV9": dict(_AERO, AERO_ZETA="1e9"),
                    "ALH9": dict(_AERO, AERO_ZETA="1e9", BED_SINUS="15,6", SINUS_T="30")})
 SERIES.update(ONSET_SIZE)
+# --- Release 1.3.2: counter runs of the size-limit section (from MINIMAL, level bed; the counters do not change the bed).
+# IB: 70 min with the per-process counter (GPKOL) and the impact-by-trajectory counter (IBAAN) recorded every 5 s in 60-70 min (bed = MGV up to 70 min).
+# IBZ: IB without the speed-up on trajectories (MOD_ZC=-1000). GR: 21 min with IBAAN from the start and the grain-borne momentum flux by height (TPTEL).
+# WP: 70 min with TPTEL only (wind profile with grain feedback for the mature ripple; seed 271 in the article).
+COUNTERS = {"IB": dict(MINIMAL, GPKOL="1", IBAAN="1", IB_T0="3600", IB_T1="4200", IB_DT="5", TEIND="4200")}
+COUNTERS["IBZ"] = dict(COUNTERS["IB"], MOD_ZC="-1000")
+COUNTERS["GR"] = dict(MINIMAL, IBAAN="1", IB_T0="0", IB_T1="1260", IB_DT="5", TPTEL="1", TEIND="1260")
+COUNTERS["WP"] = dict(MINIMAL, TPTEL="1", TEIND="4200")
+SERIES.update(COUNTERS)
 NEAR_BED = ("TK2", "OAL", "OKT", "OKA", "ONR", "OST", "OEK", "OUA", "OGL", "OLW0", "OLPJ", "OLP0", "OPS", "OPG", "OPK", "OWK0",
-            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5") + tuple(HEIGHT_CUT) + tuple(ONSET_SIZE)
+            "VKG", "VGK", "VOM", "VKGH", "VGKH", "VOMH", "ZS1", "ZS2", "ZS3", "ZS4", "ZS5") + tuple(HEIGHT_CUT) + tuple(ONSET_SIZE) + tuple(COUNTERS)
 
 SEEDS = (271, 272, 273, 274)

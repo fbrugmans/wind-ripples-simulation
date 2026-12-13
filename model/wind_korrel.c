@@ -863,6 +863,7 @@ int sprong_aan = 0; int diag_aan = 0; static double som_vin = 0; static long i0,
    ejections (lam), [6] number of rebounds. Layout ins_stat[q * N + j]. */
 static double *ins_stat = 0;
 void zet_ins_stat(double *a) { ins_stat = a; }
+static double *ib_kol = 0; void ib_zet(double *a) { ib_kol = a; }   /* 12 Dec. (release 1.3.2): impacts by apex height per column (counter only, IBAAN) */
 /* 15 Oct.: JUMP STATISTICS PER COLUMN (diagnostics; requires sprong_aan = 1). Per class of the jump length of the
    impacting grain (0-2, 2-5, 5-20, 20-50, 50-107, > 107 mm) and per kind of jump (0 after ejection, 1 after rebound):
    impacts and permanent landings on the impact column, executed ejections on the ejection column. No random numbers.
@@ -925,6 +926,7 @@ static void botsing(int a, int j) {
     if (p_rb) { if (p_rb[a] && rb_kol) rb_kol[N + j] += 1; p_rb[a] = p_rb[M - 1]; }
     if (p_rbj) p_rbj[a] = p_rbj[M - 1];   /* 6 Nov.: RBTEL */
     int hc = -1, ht = -1; double D_in = 0, T_in = 0, x_land = px[a]; int c0_in = -1; double h0_in = 0;
+    int ib_c = -1; if (ib_kol && p_afst) { double hm_ = p_hmax[a] * 1e3; ib_c = hm_ < 1 ? 0 : hm_ < 5 ? 1 : hm_ < 20 ? 2 : 3; }   /* 12 Dec.: IBAAN */
     if (kam_hist && p_afst && (p_typ[a] <= 1 || p_typ[a] == 3)) { int c0_ = md((int)floor((px[a] - p_afst[a]) / P.dx)); if (kam_vlag[c0_]) kam_bij(p_typ[a] == 3 ? 6 : 2 + p_typ[a], p_afst[a] / P.dx); }
     if (hop_stat && p_afst) { hc = hop_klasse(p_afst[a]); ht = 6 + (p_typ[a] == 1);   /* 6: after ejection or entrainment by the wind, 7: after rebound */ hop_stat[hc * N + j] += 1; hop_stat[ht * N + j] += 1; }
     if (p_afst) { int ty_ = p_typ[a] == 1; stijg_tel[ty_][0]++; if (vz >= 0) { stijg_tel[ty_][1]++; if (p_afst[a] < 2e-3) stijg_tel[ty_][2]++; if (md((int)floor((px[a] - p_afst[a]) / P.dx)) == j) stijg_tel[ty_][3]++; }
@@ -1080,6 +1082,7 @@ static void botsing(int a, int j) {
     double mratio = nk > 1 ? mk[k] / mk[kt] : 1.0;
     double lam = P.a * v / sg * fN * mratio * (cohesie > 1 ? pow(cohesie, -0.5) : 1.0);
     if (splashmodel == 2) { double x_ = v / sg - xi_c; lam = x_ > 0 ? s_ej * fN * C_vlak * x_ * mratio * (cohesie > 1 ? pow(cohesie, -0.5) : 1.0) : 0; }
+    long ib_e0 = n_ej; if (ib_c >= 0) { double *q_ = ib_kol + (size_t)ib_c * 6 * N; q_[j] += 1; q_[N + j] += v; q_[2 * N + j] += al_s; q_[3 * N + j] += th_s; q_[4 * N + j] += lam; }   /* 12 Dec.: IBAAN */
     if (ins_stat) { ins_stat[j] += 1; ins_stat[N + j] += al_s; ins_stat[2 * N + j] += th_s; ins_stat[3 * N + j] += v;
                     ins_stat[4 * N + j] += ee2; ins_stat[5 * N + j] += lam; ins_stat[6 * N + j] += reb; }
     double fst = 1.0; int steun_aan = steun_a > 0 && steun_arr;
@@ -1137,6 +1140,7 @@ static void botsing(int a, int j) {
         if (!P.bevroren && wand < 2 && !bijval_eerst) lawine(xe);
         n_ej++;
     }
+    if (ib_c >= 0) ib_kol[((size_t)ib_c * 6 + 5) * N + j] += n_ej - ib_e0;   /* 12 Dec.: IBAAN */
 }
 #ifdef BOTSING_TOETS   /* 9 Nov.: only in the test build: a second call of botsing() keeps the compiler from inlining, and that changes the rounding */
 int botsing_toets(double x, double vx, double vz, int k) {   /* 9 Nov.: KAATS_TERUG, analytical test (without counters, frozen bed) */
